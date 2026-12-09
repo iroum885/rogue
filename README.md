@@ -9,6 +9,7 @@
 - 人类维护者可从 [`docs/engineering/REPOSITORY_STRUCTURE.md`](docs/engineering/REPOSITORY_STRUCTURE.md) 浏览仓库目录约定。
 - 美术资源占位与后续替换请维护 [`docs/production/ART_ASSET_CATALOG.md`](docs/production/ART_ASSET_CATALOG.md)；当前美术统一先用几何占位。
 - 武器、装备、技能、敌人和输入模块设计从 [`docs/gameplay/README.md`](docs/gameplay/README.md) 进入，分别维护在对应设计文档中。
+- 输入初版已确认键鼠与 Xbox 手柄默认映射；规格见 [`docs/gameplay/INPUT_MODULE.md`](docs/gameplay/INPUT_MODULE.md)。Godot 工程配置和设备实测尚待项目版本确定后进行。
 
 ## 当前状态
 
