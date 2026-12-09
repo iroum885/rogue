@@ -1,0 +1,58 @@
+# Agent 仓库入口
+
+本文件是所有 Agent 开始工作的**必读入口**。规范按主题拆分，按当前任务路由读取；不要每次把全部文档塞进上下文。
+
+## 开始任何任务前
+
+1. 阅读本文件和根目录 `README.md`（若存在）。
+2. 阅读 `docs/agent/WORKFLOW.md`，了解任务生命周期、权限边界、风险审批与交付要求。
+3. 检查当前分支和工作区状态，保护已有改动；未得到任务授权前，不做超范围修改或不可逆操作。
+4. 根据下方路由表读取该任务涉及的规范；如果资料冲突、需求不清、范围扩大或风险升高，暂停并向负责人确认。
+5. 任务完成后按 `docs/agent/WORKFLOW.md` 中的交付模板报告实际变更、验证证据、未验证项和风险。
+6. 若任务涉及提交，提交前必须阅读 `docs/engineering/GIT_AND_REVIEW.md`，逐项核对分支、提交范围和提交消息；最终报告核对结果。不得因为任务直接要求“提交”而跳过仓库提交规则。
+
+**治理原则：** Agent 承担主要实现工作；人类负责人保留产品决策权、高风险操作授权权与最终验收权。Agent 输出均视为待验证内容。不能假称测试、运行、素材授权或审查已完成。
+
+## 按任务路由
+
+| 任务类型 | 必须读取 | 按需补充 |
+|---|---|---|
+| 所有任务 | `docs/agent/WORKFLOW.md` | `README.md`、任务单、相关 ADR |
+| 新建/重组目录、命名或文件 | `docs/engineering/REPOSITORY_STRUCTURE.md` | `docs/engineering/GODOT_CODE_AND_SCENES.md` |
+| GDScript、场景、节点、资源定义 | `docs/engineering/GODOT_CODE_AND_SCENES.md` | `docs/engineering/ARCHITECTURE.md` |
+| Run、局外成长、战斗、生成、随机性 | `docs/engineering/ARCHITECTURE.md` | `docs/gameplay/` 下对应规则 |
+| 美术/音频/字体、导入、生成资产 | `docs/production/ASSETS_AND_LICENSES.md` | `docs/engineering/REPOSITORY_STRUCTURE.md` |
+| 输入、分辨率、窗口或平台适配 | `docs/engineering/PLATFORM_AND_INPUT.md` | `README.md`、相关 ADR |
+| 存档、设置持久化或迁移 | `docs/engineering/SAVE_COMPATIBILITY.md` | `docs/agent/WORKFLOW.md`（高风险审批） |
+| Git、分支、PR、合并 | `docs/engineering/GIT_AND_REVIEW.md` | `docs/agent/WORKFLOW.md` |
+| 新增/修改测试、修 bug 或做验收 | `docs/engineering/TESTING_AND_ACCEPTANCE.md` | 相关领域规则、任务验收条件 |
+| 插件、依赖、Autoload、核心接口 | `docs/engineering/ARCHITECTURE.md` | `docs/agent/WORKFLOW.md`（审批） |
+| 重大技术取舍 | `docs/engineering/DECISIONS.md` | `docs/decisions/` 现有记录 |
+| 导出、签名、发布 | `docs/agent/WORKFLOW.md`、`docs/engineering/TESTING_AND_ACCEPTANCE.md` | `docs/production/ASSETS_AND_LICENSES.md`、负责人发布清单 |
+
+如果任务同时命中多行，读取所有对应文档。路由表不是授权表：某文档描述允许的做法，不代表当前任务已获准执行。
+
+## 规范文件地图
+
+- `docs/agent/WORKFLOW.md`：Agent 角色、任务流程、权限、风险等级、并行协作、交付模板。
+- `docs/engineering/REPOSITORY_STRUCTURE.md`：目录职责、文件命名、项目结构。
+- `docs/engineering/GODOT_CODE_AND_SCENES.md`：GDScript、场景、节点、资源定义的约定。
+- `docs/engineering/ARCHITECTURE.md`：游戏领域边界、依赖方向、Run/Meta、战斗、随机生成与 Autoload。
+- `docs/engineering/PLATFORM_AND_INPUT.md`：InputMap、键鼠/手柄、分辨率和 PC 行为。
+- `docs/engineering/SAVE_COMPATIBILITY.md`：存档位置、版本、迁移与安全策略。
+- `docs/engineering/GIT_AND_REVIEW.md`：忽略规则、分支、提交、PR 和合并要求。
+- `docs/engineering/TESTING_AND_ACCEPTANCE.md`：验证策略、最低门槛和完成定义。
+- `docs/engineering/DECISIONS.md`：ADR 规则和决策索引。
+- `docs/production/ASSETS_AND_LICENSES.md`：资产导入、来源、许可、生成资产与 LFS。
+- `docs/gameplay/`：随项目迭代添加的战斗、碰撞、生成、玩法规格。
+
+## 规范冲突处理
+
+- `AGENTS.md` 负责入口与路由；主题规范负责细节；具体项目决策以已批准 ADR/项目配置为准。
+- 任务说明不能静默覆盖安全、权限与发布审批规则。
+- 文档缺失、相互冲突或和现状不符时，先报告证据与建议，不擅自创建隐式新标准。
+- 获批修改规范时，同步更新本入口、相互引用和相关路由；避免复制同一条规则到多个文件。
+
+## 项目状态
+
+项目尚未确认的版本、渲染器、分辨率、测试框架、CI 和导出平台列在 `docs/PROJECT_DECISIONS.md`。未确认时，遵循现有工程状态，不要替负责人作产品/平台选择。
