@@ -21,6 +21,7 @@
 | 新建/重组目录、命名或文件 | `docs/engineering/REPOSITORY_STRUCTURE.md` | `docs/engineering/GODOT_CODE_AND_SCENES.md` |
 | GDScript、场景、节点、资源定义 | `docs/engineering/GODOT_CODE_AND_SCENES.md` | `docs/engineering/ARCHITECTURE.md` |
 | Run、局外成长、战斗、生成、随机性 | `docs/engineering/ARCHITECTURE.md` | `docs/gameplay/` 下对应规则 |
+| 武器、装备、技能、敌人的概念设计/改动/实现 | `docs/gameplay/README.md` 与对应的 `WEAPONS.md`、`EQUIPMENT.md`、`SKILLS.md`、`ENEMIES.md` | `docs/engineering/ARCHITECTURE.md`、`docs/engineering/TESTING_AND_ACCEPTANCE.md`、`docs/production/ART_ASSET_CATALOG.md` |
 | 美术/音频/字体需求、占位几何、替换资产、导入或生成资源 | `docs/production/ART_ASSET_CATALOG.md`、`docs/production/ASSETS_AND_LICENSES.md` | `docs/engineering/REPOSITORY_STRUCTURE.md` |
 | 输入、分辨率、窗口或平台适配 | `docs/engineering/PLATFORM_AND_INPUT.md` | `README.md`、相关 ADR |
 | 存档、设置持久化或迁移 | `docs/engineering/SAVE_COMPATIBILITY.md` | `docs/agent/WORKFLOW.md`（高风险审批） |
@@ -45,7 +46,9 @@
 - `docs/engineering/DECISIONS.md`：ADR 规则和决策索引。
 - `docs/production/ART_ASSET_CATALOG.md`：几何占位、美术资产需求清单、稳定资产 ID 与替换验收记录。
 - `docs/production/ASSETS_AND_LICENSES.md`：资产导入、来源、许可、生成资产与 LFS。
-- `docs/gameplay/`：随项目迭代添加的战斗、碰撞、生成、玩法规格。
+- `docs/gameplay/README.md`：玩法设计索引、状态和维护原则。
+- `docs/gameplay/WEAPONS.md`、`EQUIPMENT.md`、`SKILLS.md`、`ENEMIES.md`：武器、装备、技能、敌人设计台账与条目模板。
+- 其他 `docs/gameplay/` 文档：随项目迭代添加的战斗、碰撞、生成等玩法规格。
 
 ## 规范冲突处理
 

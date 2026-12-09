@@ -22,7 +22,8 @@
 | 美术资源几何占位、需求清单与后续替换 | [`docs/production/ART_ASSET_CATALOG.md`](docs/production/ART_ASSET_CATALOG.md) |
 | 美术/音频导入、许可、来源和 LFS | [`docs/production/ASSETS_AND_LICENSES.md`](docs/production/ASSETS_AND_LICENSES.md) |
 | 项目待确认配置 | [`docs/PROJECT_DECISIONS.md`](docs/PROJECT_DECISIONS.md) |
-| 具体玩法规格 | `docs/gameplay/` |
+| 武器、装备、技能、敌人设计 | [`docs/gameplay/README.md`](docs/gameplay/README.md) 与分类设计文档 |
+| 具体战斗/生成等玩法规格 | `docs/gameplay/` |
 | ADR 记录 | [`docs/decisions/`](docs/decisions/README.md) |
 
 ## 推荐阅读路径
