@@ -1,5 +1,7 @@
 # PC 平台与输入规范
 
+> 本文件约束输入的工程实现和 PC 平台行为；输入体验、逻辑动作表、设备交互流程与模块验收定义在 [`../gameplay/INPUT_MODULE.md`](../gameplay/INPUT_MODULE.md)。如两者不一致，平台工程约束由本文件负责，玩法与按键产品决策须经负责人确认。
+
 ## 1. 输入抽象
 
 - 使用 Godot `InputMap` 定义逻辑动作，如 `move_left`、`move_right`、`dash`、`interact`、`primary_attack`、`secondary_attack`、`pause`。
@@ -13,7 +15,14 @@
 - 不在游戏逻辑中写死显示器分辨率；使用锚点/容器适配 UI。
 - 像素风项目统一纹理过滤、整数缩放和可视区域策略；避免单场景私自改变全局显示行为。
 
-## 3. 平台变更验证
+## 3. Steam PC 发售方向
+
+- 计划发售平台为 Steam；这一确认只表示商店/发行平台方向，不自动确定目标操作系统、Steamworks 功能、发行日期或商店上线流程。
+- 输入模块以 PC 键鼠与手柄为核心；不得仅因 Steam 支持手柄，就假定必须使用 Steam Input API。优先保持 Godot 标准 InputMap/设备抽象，若需 Steam Input、动作集或 Steam Deck 特定适配，先评估并记录 ADR。
+- Steam Deck/掌机适配、Steam Input 集成、云存档、成就、排行榜、手柄 glyph 与 Steamworks SDK 均为可选待决事项；需要时单独定义范围和验收。
+- 发售平台方向写入 `docs/PROJECT_DECISIONS.md`；具体系统支持和 Steam 集成功能在负责人确认后更新。
+
+## 4. 平台变更验证
 
 改变输入动作、分辨率、项目设置、渲染器或导出平台时：
 

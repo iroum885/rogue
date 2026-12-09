@@ -16,7 +16,7 @@
 │   ├── agent/WORKFLOW.md
 │   ├── engineering/                 # 工程规范
 │   ├── production/                  # 美术清单、音频、授权与管线
-│   ├── gameplay/                    # 武器/装备/技能/敌人设计与玩法规格
+│   ├── gameplay/                    # 内容设计、输入模块与玩法规格
 │   └── decisions/                   # ADR 决策记录
 ├── addons/                           # 第三方插件，保留原结构/许可证
 ├── assets/

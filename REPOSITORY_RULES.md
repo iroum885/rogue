@@ -14,7 +14,8 @@
 | 仓库目录结构与命名 | [`docs/engineering/REPOSITORY_STRUCTURE.md`](docs/engineering/REPOSITORY_STRUCTURE.md) |
 | GDScript、场景、节点与数据资源 | [`docs/engineering/GODOT_CODE_AND_SCENES.md`](docs/engineering/GODOT_CODE_AND_SCENES.md) |
 | Run/Meta、战斗、生成、依赖边界与 Autoload | [`docs/engineering/ARCHITECTURE.md`](docs/engineering/ARCHITECTURE.md) |
-| 输入、显示与 PC 平台 | [`docs/engineering/PLATFORM_AND_INPUT.md`](docs/engineering/PLATFORM_AND_INPUT.md) |
+| 输入模块玩法设计 | [`docs/gameplay/INPUT_MODULE.md`](docs/gameplay/INPUT_MODULE.md) |
+| 输入工程、显示与 PC 平台 | [`docs/engineering/PLATFORM_AND_INPUT.md`](docs/engineering/PLATFORM_AND_INPUT.md) |
 | 存档、迁移与兼容 | [`docs/engineering/SAVE_COMPATIBILITY.md`](docs/engineering/SAVE_COMPATIBILITY.md) |
 | Git、分支、PR 与审查 | [`docs/engineering/GIT_AND_REVIEW.md`](docs/engineering/GIT_AND_REVIEW.md) |
 | 测试、验收与完成定义 | [`docs/engineering/TESTING_AND_ACCEPTANCE.md`](docs/engineering/TESTING_AND_ACCEPTANCE.md) |
@@ -22,7 +23,7 @@
 | 美术资源几何占位、需求清单与后续替换 | [`docs/production/ART_ASSET_CATALOG.md`](docs/production/ART_ASSET_CATALOG.md) |
 | 美术/音频导入、许可、来源和 LFS | [`docs/production/ASSETS_AND_LICENSES.md`](docs/production/ASSETS_AND_LICENSES.md) |
 | 项目待确认配置 | [`docs/PROJECT_DECISIONS.md`](docs/PROJECT_DECISIONS.md) |
-| 武器、装备、技能、敌人设计 | [`docs/gameplay/README.md`](docs/gameplay/README.md) 与分类设计文档 |
+| 武器、装备、技能、敌人及输入模块设计 | [`docs/gameplay/README.md`](docs/gameplay/README.md) 与分类设计文档 |
 | 具体战斗/生成等玩法规格 | `docs/gameplay/` |
 | ADR 记录 | [`docs/decisions/`](docs/decisions/README.md) |
 

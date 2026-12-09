@@ -4,6 +4,7 @@
 
 ## 分类入口
 
+- [`INPUT_MODULE.md`](INPUT_MODULE.md)：键鼠与手柄共用的输入层设计提案、逻辑动作、设备切换和验收标准。
 - [`WEAPONS.md`](WEAPONS.md)：武器概念、攻击模式、数值意图、升级联动与实现状态。
 - [`EQUIPMENT.md`](EQUIPMENT.md)：装备/被动道具、属性影响、触发条件与组合关系。
 - [`SKILLS.md`](SKILLS.md)：主动技能、冷却/资源、操作输入、效果与成长。

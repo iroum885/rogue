@@ -23,7 +23,7 @@
 | Run、局外成长、战斗、生成、随机性 | `docs/engineering/ARCHITECTURE.md` | `docs/gameplay/` 下对应规则 |
 | 武器、装备、技能、敌人的概念设计/改动/实现 | `docs/gameplay/README.md` 与对应的 `WEAPONS.md`、`EQUIPMENT.md`、`SKILLS.md`、`ENEMIES.md` | `docs/engineering/ARCHITECTURE.md`、`docs/engineering/TESTING_AND_ACCEPTANCE.md`、`docs/production/ART_ASSET_CATALOG.md` |
 | 美术/音频/字体需求、占位几何、替换资产、导入或生成资源 | `docs/production/ART_ASSET_CATALOG.md`、`docs/production/ASSETS_AND_LICENSES.md` | `docs/engineering/REPOSITORY_STRUCTURE.md` |
-| 输入、分辨率、窗口或平台适配 | `docs/engineering/PLATFORM_AND_INPUT.md` | `README.md`、相关 ADR |
+| 输入模块设计、键鼠/手柄动作映射、设备行为、输入重绑定 | `docs/gameplay/INPUT_MODULE.md`、`docs/engineering/PLATFORM_AND_INPUT.md` | `docs/PROJECT_DECISIONS.md`、`docs/engineering/ARCHITECTURE.md`、相关 ADR |
 | 存档、设置持久化或迁移 | `docs/engineering/SAVE_COMPATIBILITY.md` | `docs/agent/WORKFLOW.md`（高风险审批） |
 | Git、分支、PR、合并 | `docs/engineering/GIT_AND_REVIEW.md` | `docs/agent/WORKFLOW.md` |
 | 新增/修改测试、修 bug 或做验收 | `docs/engineering/TESTING_AND_ACCEPTANCE.md` | 相关领域规则、任务验收条件 |
@@ -48,6 +48,7 @@
 - `docs/production/ASSETS_AND_LICENSES.md`：资产导入、来源、许可、生成资产与 LFS。
 - `docs/gameplay/README.md`：玩法设计索引、状态和维护原则。
 - `docs/gameplay/WEAPONS.md`、`EQUIPMENT.md`、`SKILLS.md`、`ENEMIES.md`：武器、装备、技能、敌人设计台账与条目模板。
+- `docs/gameplay/INPUT_MODULE.md`：键鼠/手柄统一输入层设计提案、逻辑动作映射、设备行为和验收标准。
 - 其他 `docs/gameplay/` 文档：随项目迭代添加的战斗、碰撞、生成等玩法规格。
 
 ## 规范冲突处理
