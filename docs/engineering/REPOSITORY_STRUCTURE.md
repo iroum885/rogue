@@ -15,7 +15,7 @@
 │   ├── PROJECT_DECISIONS.md          # 待确认项目配置
 │   ├── agent/WORKFLOW.md
 │   ├── engineering/                 # 工程规范
-│   ├── production/                  # 美术、音频、授权与管线
+│   ├── production/                  # 美术清单、音频、授权与管线
 │   ├── gameplay/                    # 具体玩法规格
 │   └── decisions/                   # ADR 决策记录
 ├── addons/                           # 第三方插件，保留原结构/许可证

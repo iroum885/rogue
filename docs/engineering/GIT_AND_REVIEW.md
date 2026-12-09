@@ -28,7 +28,9 @@ Thumbs.db
 
 - `main` 保持可运行。
 - 分支建议：`feat/<topic>`、`fix/<topic>`、`docs/<topic>`、`refactor/<topic>`、`test/<topic>`。
-- 提交格式必须使用 Conventional Commits；不能把本规范中的格式示例视为可选。格式为 `<type>(<optional-scope>): <imperative description>`。常用 type：`feat`、`fix`、`docs`、`refactor`、`test`、`build`、`ci`、`chore`。例如：`feat(combat): add dash attack`、`fix(save): handle missing schema version`、`docs: add repository and agent guidelines`。
+- 提交格式必须使用 Conventional Commits，并且提交主题必须同时包含**英文和中文**；两种语言应表达同一变更，建议英文在前、中文在后，以 ` / ` 分隔。不能把格式示例视为可选。
+- 格式：`<type>(<optional-scope>): <English description> / <中文描述>`。常用 type：`feat`、`fix`、`docs`、`refactor`、`test`、`build`、`ci`、`chore`。示例：`feat(combat): add dash attack / 新增冲刺攻击`、`fix(save): handle missing schema version / 修复存档版本缺失`、`docs: add repository guidelines / 新增仓库规范`。
+- 英文描述使用简洁的祈使表达；中文描述准确概括同一范围。类型/作用域保留 Conventional Commits 形式，不翻译。
 - 每个提交/PR 聚焦一个主题；提交前检查工作区和完整 diff。
 - 提交前必须对照本节检查分支、暂存范围和 Conventional Commit 格式，并在任务交付报告中确认完成；未通过检查不得提交。
 - 初始化仓库时，先创建/切换到 `main`，不得把“main 保持可运行”误读为允许直接在 `main` 开发。若项目明确采用单人直推策略，由负责人通过 ADR/配置明确记录例外；该例外不改变提交消息规范。

@@ -19,6 +19,7 @@
 | Git、分支、PR 与审查 | [`docs/engineering/GIT_AND_REVIEW.md`](docs/engineering/GIT_AND_REVIEW.md) |
 | 测试、验收与完成定义 | [`docs/engineering/TESTING_AND_ACCEPTANCE.md`](docs/engineering/TESTING_AND_ACCEPTANCE.md) |
 | ADR 决策规则 | [`docs/engineering/DECISIONS.md`](docs/engineering/DECISIONS.md) |
+| 美术资源几何占位、需求清单与后续替换 | [`docs/production/ART_ASSET_CATALOG.md`](docs/production/ART_ASSET_CATALOG.md) |
 | 美术/音频导入、许可、来源和 LFS | [`docs/production/ASSETS_AND_LICENSES.md`](docs/production/ASSETS_AND_LICENSES.md) |
 | 项目待确认配置 | [`docs/PROJECT_DECISIONS.md`](docs/PROJECT_DECISIONS.md) |
 | 具体玩法规格 | `docs/gameplay/` |

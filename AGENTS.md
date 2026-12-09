@@ -21,7 +21,7 @@
 | 新建/重组目录、命名或文件 | `docs/engineering/REPOSITORY_STRUCTURE.md` | `docs/engineering/GODOT_CODE_AND_SCENES.md` |
 | GDScript、场景、节点、资源定义 | `docs/engineering/GODOT_CODE_AND_SCENES.md` | `docs/engineering/ARCHITECTURE.md` |
 | Run、局外成长、战斗、生成、随机性 | `docs/engineering/ARCHITECTURE.md` | `docs/gameplay/` 下对应规则 |
-| 美术/音频/字体、导入、生成资产 | `docs/production/ASSETS_AND_LICENSES.md` | `docs/engineering/REPOSITORY_STRUCTURE.md` |
+| 美术/音频/字体需求、占位几何、替换资产、导入或生成资源 | `docs/production/ART_ASSET_CATALOG.md`、`docs/production/ASSETS_AND_LICENSES.md` | `docs/engineering/REPOSITORY_STRUCTURE.md` |
 | 输入、分辨率、窗口或平台适配 | `docs/engineering/PLATFORM_AND_INPUT.md` | `README.md`、相关 ADR |
 | 存档、设置持久化或迁移 | `docs/engineering/SAVE_COMPATIBILITY.md` | `docs/agent/WORKFLOW.md`（高风险审批） |
 | Git、分支、PR、合并 | `docs/engineering/GIT_AND_REVIEW.md` | `docs/agent/WORKFLOW.md` |
@@ -43,6 +43,7 @@
 - `docs/engineering/GIT_AND_REVIEW.md`：忽略规则、分支、提交、PR 和合并要求。
 - `docs/engineering/TESTING_AND_ACCEPTANCE.md`：验证策略、最低门槛和完成定义。
 - `docs/engineering/DECISIONS.md`：ADR 规则和决策索引。
+- `docs/production/ART_ASSET_CATALOG.md`：几何占位、美术资产需求清单、稳定资产 ID 与替换验收记录。
 - `docs/production/ASSETS_AND_LICENSES.md`：资产导入、来源、许可、生成资产与 LFS。
 - `docs/gameplay/`：随项目迭代添加的战斗、碰撞、生成、玩法规格。
 
