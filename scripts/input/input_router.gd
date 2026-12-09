@@ -1,0 +1,142 @@
+class_name InputRouter
+extends Node2D
+
+## Converts Godot InputMap actions into device-independent gameplay intent.
+## This node is scene-local for the first prototype; it is not an Autoload.
+
+signal active_device_changed(device: DeviceType)
+
+enum DeviceType {
+	KEYBOARD_MOUSE,
+	GAMEPAD,
+}
+
+const GAMEPAD_DEADZONE: float = 0.22
+const AIM_EPSILON: float = 0.12
+const JOYPAD_DEVICE_ID: int = 0
+
+var active_device: DeviceType = DeviceType.KEYBOARD_MOUSE
+var _last_aim_vector: Vector2 = Vector2.RIGHT
+var _window_has_focus: bool = true
+
+
+func _ready() -> void:
+	get_viewport().focus_entered.connect(_on_focus_entered)
+	get_viewport().focus_exited.connect(_on_focus_exited)
+
+
+func _input(event: InputEvent) -> void:
+	if not _window_has_focus:
+		return
+
+	if event is InputEventKey or event is InputEventMouse:
+		if _event_is_pressed(event):
+			_set_active_device(DeviceType.KEYBOARD_MOUSE)
+	elif event is InputEventJoypadButton:
+		if _event_is_pressed(event):
+			_set_active_device(DeviceType.GAMEPAD)
+	elif event is InputEventJoypadMotion:
+		if absf(event.axis_value) > GAMEPAD_DEADZONE:
+			_set_active_device(DeviceType.GAMEPAD)
+
+
+func get_move_vector() -> Vector2:
+	if not _window_has_focus:
+		return Vector2.ZERO
+
+	var keyboard_vector := Input.get_vector(
+		"move_left", "move_right", "move_up", "move_down", 0.0
+	)
+	var gamepad_vector := _get_stick_vector(
+		JOY_AXIS_LEFT_X,
+		JOY_AXIS_LEFT_Y,
+		GAMEPAD_DEADZONE
+	)
+	if gamepad_vector.length_squared() > 0.0:
+		return gamepad_vector
+	return keyboard_vector.limit_length(1.0)
+
+
+func get_aim_vector(origin_world_position: Vector2) -> Vector2:
+	if not _window_has_focus:
+		return Vector2.ZERO
+
+	var gamepad_aim := _get_stick_vector(
+		JOY_AXIS_RIGHT_X,
+		JOY_AXIS_RIGHT_Y,
+		GAMEPAD_DEADZONE
+	)
+	if gamepad_aim.length_squared() > 0.0:
+		_last_aim_vector = gamepad_aim.normalized()
+		return _last_aim_vector
+
+	if active_device == DeviceType.GAMEPAD:
+		return _last_aim_vector
+
+	var mouse_aim := get_global_mouse_position() - origin_world_position
+	if mouse_aim.length_squared() > AIM_EPSILON * AIM_EPSILON:
+		_last_aim_vector = mouse_aim.normalized()
+	return _last_aim_vector
+
+
+func is_action_pressed(action_name: StringName) -> bool:
+	return _window_has_focus and Input.is_action_pressed(action_name)
+
+
+func is_action_just_pressed(action_name: StringName) -> bool:
+	return _window_has_focus and Input.is_action_just_pressed(action_name)
+
+
+func is_action_just_released(action_name: StringName) -> bool:
+	return _window_has_focus and Input.is_action_just_released(action_name)
+
+
+func get_device_name() -> String:
+	match active_device:
+		DeviceType.KEYBOARD_MOUSE:
+			return "Keyboard / Mouse"
+		DeviceType.GAMEPAD:
+			return "Gamepad"
+	return "Unknown"
+
+
+func _get_stick_vector(axis_x: JoyAxis, axis_y: JoyAxis, deadzone: float) -> Vector2:
+	var raw := Vector2(
+		Input.get_joy_axis(JOYPAD_DEVICE_ID, axis_x),
+		Input.get_joy_axis(JOYPAD_DEVICE_ID, axis_y)
+	)
+	var magnitude := raw.length()
+	if magnitude <= deadzone:
+		return Vector2.ZERO
+
+	# Rescale the range outside the dead zone to preserve fine control.
+	var scaled_magnitude := minf((magnitude - deadzone) / (1.0 - deadzone), 1.0)
+	return raw.normalized() * scaled_magnitude
+
+
+func _event_is_pressed(event: InputEvent) -> bool:
+	if event is InputEventKey:
+		return event.pressed and not event.echo
+	if event is InputEventMouseButton:
+		return event.pressed
+	if event is InputEventMouseMotion:
+		return event.relative.length_squared() > 0.0
+	if event is InputEventJoypadButton:
+		return event.pressed
+	return false
+
+
+func _set_active_device(device: DeviceType) -> void:
+	if active_device == device:
+		return
+	active_device = device
+	active_device_changed.emit(active_device)
+
+
+func _on_focus_entered() -> void:
+	_window_has_focus = true
+
+
+func _on_focus_exited() -> void:
+	_window_has_focus = false
+	_set_active_device(DeviceType.KEYBOARD_MOUSE)

@@ -1,0 +1,56 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scenes/input_demo/input_demo.gd" id="1_main"]
+[ext_resource type="Script" path="res://scripts/input/input_router.gd" id="2_input"]
+
+[node name="InputDemo" type="Node2D"]
+script = ExtResource("1_main")
+
+[node name="PlayerMarker" type="Polygon2D" parent="."]
+position = Vector2(640, 360)
+color = Color(0.25, 0.85, 0.48, 1)
+polygon = PackedVector2Array(-18, -14, 14, -14, 23, 0, 14, 14, -18, 14)
+
+[node name="InputRouter" type="Node2D" parent="."]
+script = ExtResource("2_input")
+
+[node name="CanvasLayer" type="CanvasLayer" parent="."]
+
+[node name="StatusLabel" type="Label" parent="CanvasLayer"]
+offset_left = 20.0
+offset_top = 18.0
+offset_right = 1200.0
+offset_bottom = 58.0
+theme_override_font_sizes/font_size = 22
+text = "输入模块演示"
+
+[node name="HintLabel" type="Label" parent="CanvasLayer"]
+offset_left = 20.0
+offset_top = 66.0
+offset_right = 1240.0
+offset_bottom = 106.0
+theme_override_font_sizes/font_size = 18
+text = "WASD移动 | 鼠标瞄准 | 左键攻击 | 右键技能 | Space闪避 | E交互 | Esc暂停"
+
+[node name="InputDebugPanel" type="PanelContainer" parent="CanvasLayer"]
+visible = false
+offset_left = 20.0
+offset_top = 120.0
+offset_right = 620.0
+offset_bottom = 570.0
+
+[node name="DebugMargin" type="MarginContainer" parent="CanvasLayer/InputDebugPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 10
+
+[node name="DebugText" type="RichTextLabel" parent="CanvasLayer/InputDebugPanel/DebugMargin"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+bbcode_enabled = true
+fit_content = false
+scroll_active = false
+

@@ -156,7 +156,29 @@ last_device: enum             # KEYBOARD_MOUSE / GAMEPAD
 
 新增回归用例记录在 `tests/` 或适用的测试场景中；尚未实现自动化的项目须提供手动步骤并标记未自动覆盖。
 
-## 10. 已确认项与待验证项
+## 10. 输入诊断视图
+
+输入调试 HUD 是项目级 DebugModule 的一个输入领域视图，不属于 InputModule 的全局启停/参数路由职责。项目级调试架构见 [`../engineering/DEBUG_MODULE.md`](../engineering/DEBUG_MODULE.md)，通用调试约束见 [`../engineering/DEBUG_TOOLS.md`](../engineering/DEBUG_TOOLS.md)。
+
+### 输入视图职责
+
+- 只读展示输入系统提供的设备类别/设备 ID、窗口焦点、移动/瞄准向量，以及 InputMap 动作的 down/just pressed/just released 状态；无活动动作时显示空状态提示。
+- 输入系统继续拥有数据权威；诊断视图不修改 InputMap、不消费/重放输入、不改变玩法状态。
+- 不在输入模块中定义全项目调试菜单、总开关、统一快捷键、其他系统调试页签或全局参数解析。
+
+### 当前原型状态
+
+- 当前输入演示场景内联实现了默认关闭的 Input Debug HUD，可按 F3 切换，并可通过 Godot 用户参数 `--input-debug` 启动显示（示例：`godot --path . -- --input-debug`）。
+- 当前原型只在游戏窗口中绘制，不持续写入控制台/磁盘日志；尚未接入项目级 DebugModule 注册/路由。
+- 项目级 DebugModule 实现后，应把全局显示开关与启动参数解析迁出演示场景；Input 页保留输入数据的快照和领域展示，并兼容 `--input-debug` 或提供明确迁移方式。
+
+## 11. 已确认项与待验证项
+
+### 已确认且已实现的初版决策
+
+- Godot 4.7.2 工程已初始化，默认启动输入演示场景；InputMap 已加入 `project.godot`。本地 Godot 可执行文件路径仅记录于项目决策文档，不写入运行配置。
+- 场景级 `InputRouter` 提供移动/瞄准向量、离散动作状态、死区处理与最近设备类别；没有注册为 Autoload。
+- 启动场景以几何占位展示移动方向、鼠标/右摇杆瞄准、当前输入设备提示及动作触发反馈。
 
 ### 已确认的初版决策
 
@@ -166,7 +188,7 @@ last_device: enum             # KEYBOARD_MOUSE / GAMEPAD
 
 ### 仍需实现/原型验证
 
-1. Godot 精确版本确定后，将默认映射实际写入 `project.godot` 的 InputMap，并做对应版本导入/运行验证。
+1. Godot 4.7.2 下的 InputMap 已配置并完成无头导入/启动验证；仍需用实际 Xbox/XInput 手柄与桌面窗口交互进行人工实测。
 2. 右摇杆无有效输入时的瞄准回退、辅助瞄准强度，以及攻击是否自动连续触发，需通过可玩原型验证并记录结果。
 3. 摇杆死区阈值需在目标 Xbox/XInput 手柄上实测；断连提示和重新连接后的行为需核验。
 4. 菜单导航同时支持十字键和左摇杆；交互与 UI 确认按上下文分离，防止一次按键触发两层。
