@@ -1,0 +1,157 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scenes/combat/side_scroller_demo.gd" id="1_main"]
+[ext_resource type="PackedScene" path="res://scenes/characters/player/player_character.tscn" id="2_player"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_floor"]
+size = Vector2(1280, 40)
+
+[node name="SideScrollerDemo" type="Node2D"]
+process_mode = 3
+script = ExtResource("1_main")
+
+[node name="Background" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(0, 0, 1280, 0, 1280, 720, 0, 720)
+color = Color(0.055, 0.075, 0.12, 1)
+
+[node name="FarMountains" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(0, 470, 160, 300, 330, 470, 510, 270, 720, 470, 950, 315, 1120, 470, 1280, 330, 1280, 620, 0, 620)
+color = Color(0.105, 0.14, 0.22, 1)
+
+[node name="BackWall" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(0, 548, 1280, 548, 1280, 632, 0, 632)
+color = Color(0.16, 0.20, 0.29, 1)
+
+[node name="Floor" type="StaticBody2D" parent="."]
+position = Vector2(640, 642)
+collision_layer = 1
+collision_mask = 0
+
+[node name="FloorVisual" type="Polygon2D" parent="Floor"]
+polygon = PackedVector2Array(-640, -30, 640, -30, 640, 30, -640, 30)
+color = Color(0.27, 0.31, 0.38, 1)
+
+[node name="FloorCollision" type="CollisionShape2D" parent="Floor"]
+shape = SubResource("RectangleShape2D_floor")
+
+[node name="LeftPillar" type="StaticBody2D" parent="."]
+position = Vector2(40, 390)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Visual" type="Polygon2D" parent="LeftPillar"]
+polygon = PackedVector2Array(-28, -250, 28, -250, 28, 250, -28, 250)
+color = Color(0.19, 0.23, 0.32, 1)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="LeftPillar"]
+shape = SubResource("RectangleShape2D_floor")
+
+[node name="RightPillar" type="StaticBody2D" parent="."]
+position = Vector2(1240, 390)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Visual" type="Polygon2D" parent="RightPillar"]
+polygon = PackedVector2Array(-28, -250, 28, -250, 28, 250, -28, 250)
+color = Color(0.19, 0.23, 0.32, 1)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="RightPillar"]
+shape = SubResource("RectangleShape2D_floor")
+
+[node name="Player" parent="." instance=ExtResource("2_player")]
+position = Vector2(640, 560)
+
+[node name="Enemies" type="Node2D" parent="."]
+
+[node name="CanvasLayer" type="CanvasLayer" parent="."]
+
+[node name="HUD" type="Control" parent="CanvasLayer"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="WaveLabel" type="Label" parent="CanvasLayer/HUD"]
+layout_mode = 0
+offset_left = 28.0
+offset_top = 18.0
+offset_right = 260.0
+offset_bottom = 58.0
+theme_override_font_sizes/font_size = 27
+theme_override_colors/font_color = Color(0.95, 0.85, 0.55, 1)
+text = "第 1 波"
+
+[node name="HealthLabel" type="Label" parent="CanvasLayer/HUD"]
+layout_mode = 0
+offset_left = 28.0
+offset_top = 62.0
+offset_right = 300.0
+offset_bottom = 96.0
+theme_override_font_sizes/font_size = 21
+theme_override_colors/font_color = Color(0.86, 0.93, 1, 1)
+text = "生命：8 / 8"
+
+[node name="MessageLabel" type="Label" parent="CanvasLayer/HUD"]
+layout_mode = 0
+offset_left = 340.0
+offset_top = 26.0
+offset_right = 940.0
+offset_bottom = 64.0
+theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(1, 0.91, 0.7, 1)
+text = "区域已清理！准备迎接下一波……"
+horizontal_alignment = 1
+
+[node name="PauseOverlay" type="ColorRect" parent="CanvasLayer"]
+process_mode = 3
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = 1280.0
+offset_bottom = 720.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.02, 0.025, 0.05, 0.72)
+
+[node name="PauseText" type="Label" parent="CanvasLayer/PauseOverlay"]
+process_mode = 3
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -220.0
+offset_top = -32.0
+offset_right = 220.0
+offset_bottom = 32.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 34
+theme_override_colors/font_color = Color(0.95, 0.92, 0.82, 1)
+text = "暂停中  |  Esc / Menu 继续"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ControlsLabel" type="Label" parent="CanvasLayer/HUD"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 654.0
+offset_right = 1256.0
+offset_bottom = 682.0
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color(0.77, 0.82, 0.91, 1)
+horizontal_alignment = 1
+
+[node name="GamepadStatusLabel" type="Label" parent="CanvasLayer/HUD"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 684.0
+offset_right = 1256.0
+offset_bottom = 711.0
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.59, 0.78, 0.68, 1)
+horizontal_alignment = 1
+text = "手柄：检测中……"

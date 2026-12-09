@@ -5,7 +5,7 @@ config_version=5
 [application]
 
 config/name="PC 2D Action Roguelike"
-run/main_scene="res://scenes/input_demo/input_demo.tscn"
+run/main_scene="res://scenes/combat/side_scroller_demo.tscn"
 
 [input]
 
@@ -49,9 +49,17 @@ secondary_attack={
 "deadzone": 0.5,
 "events": [Object(InputEventMouseButton,"button_index":2), Object(InputEventJoypadMotion,"axis":4,"axis_value":1.0)]
 }
+jump={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":32), Object(InputEventJoypadButton,"button_index":0)]
+}
 dash={
 "deadzone": 0.5,
-"events": [Object(InputEventKey,"physical_keycode":32), Object(InputEventJoypadButton,"button_index":5)]
+"events": [Object(InputEventKey,"physical_keycode":4194325), Object(InputEventKey,"physical_keycode":4194334), Object(InputEventJoypadButton,"button_index":5)]
+}
+attack_alt={
+"deadzone": 0.5,
+"events": [Object(InputEventJoypadButton,"button_index":2)]
 }
 interact={
 "deadzone": 0.5,

@@ -13,9 +13,9 @@ enum DeviceType {
 
 const GAMEPAD_DEADZONE: float = 0.22
 const AIM_EPSILON: float = 0.12
-const JOYPAD_DEVICE_ID: int = 0
 
 var active_device: DeviceType = DeviceType.KEYBOARD_MOUSE
+var active_gamepad_id: int = -1
 var _last_aim_vector: Vector2 = Vector2.RIGHT
 var _window_has_focus: bool = true
 
@@ -23,6 +23,8 @@ var _window_has_focus: bool = true
 func _ready() -> void:
 	get_viewport().focus_entered.connect(_on_focus_entered)
 	get_viewport().focus_exited.connect(_on_focus_exited)
+	Input.joy_connection_changed.connect(_on_joy_connection_changed)
+	_refresh_gamepad_id()
 
 
 func _input(event: InputEvent) -> void:
@@ -34,9 +36,11 @@ func _input(event: InputEvent) -> void:
 			_set_active_device(DeviceType.KEYBOARD_MOUSE)
 	elif event is InputEventJoypadButton:
 		if _event_is_pressed(event):
+			active_gamepad_id = event.device
 			_set_active_device(DeviceType.GAMEPAD)
 	elif event is InputEventJoypadMotion:
 		if absf(event.axis_value) > GAMEPAD_DEADZONE:
+			active_gamepad_id = event.device
 			_set_active_device(DeviceType.GAMEPAD)
 
 
@@ -47,11 +51,13 @@ func get_move_vector() -> Vector2:
 	var keyboard_vector := Input.get_vector(
 		"move_left", "move_right", "move_up", "move_down", 0.0
 	)
-	var gamepad_vector := _get_stick_vector(
-		JOY_AXIS_LEFT_X,
-		JOY_AXIS_LEFT_Y,
-		GAMEPAD_DEADZONE
-	)
+	var gamepad_vector := Vector2.ZERO
+	if active_gamepad_id >= 0:
+		gamepad_vector = _get_stick_vector(
+			JOY_AXIS_LEFT_X,
+			JOY_AXIS_LEFT_Y,
+			GAMEPAD_DEADZONE
+		)
 	if gamepad_vector.length_squared() > 0.0:
 		return gamepad_vector
 	return keyboard_vector.limit_length(1.0)
@@ -61,11 +67,13 @@ func get_aim_vector(origin_world_position: Vector2) -> Vector2:
 	if not _window_has_focus:
 		return Vector2.ZERO
 
-	var gamepad_aim := _get_stick_vector(
-		JOY_AXIS_RIGHT_X,
-		JOY_AXIS_RIGHT_Y,
-		GAMEPAD_DEADZONE
-	)
+	var gamepad_aim := Vector2.ZERO
+	if active_gamepad_id >= 0:
+		gamepad_aim = _get_stick_vector(
+			JOY_AXIS_RIGHT_X,
+			JOY_AXIS_RIGHT_Y,
+			GAMEPAD_DEADZONE
+		)
 	if gamepad_aim.length_squared() > 0.0:
 		_last_aim_vector = gamepad_aim.normalized()
 		return _last_aim_vector
@@ -102,8 +110,8 @@ func get_device_name() -> String:
 
 func _get_stick_vector(axis_x: JoyAxis, axis_y: JoyAxis, deadzone: float) -> Vector2:
 	var raw := Vector2(
-		Input.get_joy_axis(JOYPAD_DEVICE_ID, axis_x),
-		Input.get_joy_axis(JOYPAD_DEVICE_ID, axis_y)
+		Input.get_joy_axis(active_gamepad_id, axis_x),
+		Input.get_joy_axis(active_gamepad_id, axis_y)
 	)
 	var magnitude := raw.length()
 	if magnitude <= deadzone:
@@ -140,3 +148,19 @@ func _on_focus_entered() -> void:
 func _on_focus_exited() -> void:
 	_window_has_focus = false
 	_set_active_device(DeviceType.KEYBOARD_MOUSE)
+
+
+func _refresh_gamepad_id() -> void:
+	var connected_devices := Input.get_connected_joypads()
+	active_gamepad_id = connected_devices[0] if not connected_devices.is_empty() else -1
+
+
+func _on_joy_connection_changed(device_id: int, connected: bool) -> void:
+	if connected:
+		if active_gamepad_id < 0:
+			active_gamepad_id = device_id
+	else:
+		if active_gamepad_id == device_id:
+			_refresh_gamepad_id()
+			if active_gamepad_id < 0:
+				_set_active_device(DeviceType.KEYBOARD_MOUSE)
