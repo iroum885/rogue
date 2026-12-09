@@ -31,6 +31,8 @@ Thumbs.db
 - 提交格式必须使用 Conventional Commits，并且提交主题必须同时包含**英文和中文**；两种语言应表达同一变更，建议英文在前、中文在后，以 ` / ` 分隔。不能把格式示例视为可选。
 - 格式：`<type>(<optional-scope>): <English description> / <中文描述>`。常用 type：`feat`、`fix`、`docs`、`refactor`、`test`、`build`、`ci`、`chore`。示例：`feat(combat): add dash attack / 新增冲刺攻击`、`fix(save): handle missing schema version / 修复存档版本缺失`、`docs: add repository guidelines / 新增仓库规范`。
 - 英文描述使用简洁的祈使表达；中文描述准确概括同一范围。类型/作用域保留 Conventional Commits 形式，不翻译。
+- 提交必须按**功能/模块边界**拆分：一个提交只包含一个可独立理解、审查、验证和回滚的功能或模块；不同模块、不同功能、设计文档与无关实现应分开提交。跨模块变更只有在接口/行为必须原子落地时才可合并为一个提交，并在说明中写明依赖关系。
+- 同一功能的代码、测试和紧密配套文档可放在同一提交；不要仅按文件扩展名拆分，也不要把多个模块为省事塞进一个大提交。
 - 每个提交/PR 聚焦一个主题；提交前检查工作区和完整 diff。
 - 提交前必须对照本节检查分支、暂存范围和 Conventional Commit 格式，并在任务交付报告中确认完成；未通过检查不得提交。
 - 初始化仓库时，先创建/切换到 `main`，不得把“main 保持可运行”误读为允许直接在 `main` 开发。若项目明确采用单人直推策略，由负责人通过 ADR/配置明确记录例外；该例外不改变提交消息规范。

@@ -13,6 +13,7 @@
 | Agent 工作流、权限、风险、并行协作、交付模板 | [`docs/agent/WORKFLOW.md`](docs/agent/WORKFLOW.md) |
 | 仓库目录结构与命名 | [`docs/engineering/REPOSITORY_STRUCTURE.md`](docs/engineering/REPOSITORY_STRUCTURE.md) |
 | GDScript、场景、节点与数据资源 | [`docs/engineering/GODOT_CODE_AND_SCENES.md`](docs/engineering/GODOT_CODE_AND_SCENES.md) |
+| 服务全项目的调试模块与调试工具原则 | [`docs/engineering/DEBUG_MODULE.md`](docs/engineering/DEBUG_MODULE.md)、[`docs/engineering/DEBUG_TOOLS.md`](docs/engineering/DEBUG_TOOLS.md) |
 | Run/Meta、战斗、生成、依赖边界与 Autoload | [`docs/engineering/ARCHITECTURE.md`](docs/engineering/ARCHITECTURE.md) |
 | 输入模块玩法设计 | [`docs/gameplay/INPUT_MODULE.md`](docs/gameplay/INPUT_MODULE.md) |
 | 输入工程、显示与 PC 平台 | [`docs/engineering/PLATFORM_AND_INPUT.md`](docs/engineering/PLATFORM_AND_INPUT.md) |
@@ -31,6 +32,7 @@
 
 - **新 Agent / 新维护者**：`AGENTS.md` → `README.md` → `docs/agent/WORKFLOW.md` → 本次任务对应规范。
 - **新增功能**：工作流 → 代码/场景 → 架构 → 对应玩法规格 → 测试验收。
+- **项目级调试功能**：工作流 → `DEBUG_MODULE.md` / `DEBUG_TOOLS.md` → 对应业务模块诊断契约 → 测试验收。
 - **美术音频任务**：工作流 → 仓库结构 → 资产与授权 → 测试验收（若涉及导入/场景）。
 - **存档/输入/平台/依赖任务**：工作流 → 对应主题规范 → 风险审批 → 测试验收。
 

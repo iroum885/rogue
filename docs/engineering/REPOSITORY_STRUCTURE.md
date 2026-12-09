@@ -14,7 +14,7 @@
 ├── docs/
 │   ├── PROJECT_DECISIONS.md          # 待确认项目配置
 │   ├── agent/WORKFLOW.md
-│   ├── engineering/                 # 工程规范
+│   ├── engineering/                 # 工程规范与项目级调试模块设计
 │   ├── production/                  # 美术清单、音频、授权与管线
 │   ├── gameplay/                    # 内容设计、输入模块与玩法规格
 │   └── decisions/                   # ADR 决策记录
