@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://scenes/characters/enemies/grunt_enemy.gd" id="1_enemy"]
 [ext_resource type="Script" path="res://scripts/combat/state/state_component.gd" id="2_state"]
@@ -10,6 +10,7 @@
 [ext_resource type="Resource" path="res://data/characters/grunt.tres" id="8_definition"]
 [ext_resource type="Resource" path="res://data/weapons/grunt_claw.tres" id="9_weapon"]
 [ext_resource type="Script" path="res://scripts/combat/weapon/knockback_component.gd" id="10_knockback"]
+[ext_resource type="Script" path="res://scripts/combat/attack/attack_range_visualizer.gd" id="11_visualizer"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_enemy"]
 size = Vector2(32, 38)
@@ -40,11 +41,9 @@ script = ExtResource("6_hurtbox")
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox"]
 shape = SubResource("RectangleShape2D_hurt")
 
-[node name="AttackWarning" type="Polygon2D" parent="."]
-position = Vector2(-21, -1)
-polygon = PackedVector2Array(0, -31, 22, -36, 44, -30, 58, 0, 44, 30, 22, 36, 0, 31)
-color = Color(1, 0.12, 0.16, 0.34)
-visible = false
+[node name="AttackRangeVisualizer" type="Node2D" parent="."]
+script = ExtResource("11_visualizer")
+label_offset = Vector2(-50, -48)
 
 [node name="StateComponent" type="Node" parent="."]
 script = ExtResource("2_state")

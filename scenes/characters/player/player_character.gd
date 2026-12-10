@@ -33,7 +33,6 @@ const USE_ITEM_ACTIONS: Array[StringName] = [&"use_item_1", &"use_item_2", &"use
 
 @onready var input_router: InputRouter = $InputRouter
 @onready var body_shape: Polygon2D = $BodyShape
-@onready var attack_box_visual: Polygon2D = $AttackBoxVisual
 @onready var state_component: StateComponent = $StateComponent
 @onready var attributes: AttributesComponent = $AttributesComponent
 @onready var health_component: HealthComponent = $HealthComponent
@@ -67,7 +66,6 @@ func _ready() -> void:
 	health_component.died.connect(_on_died)
 	health_component.invulnerability_changed.connect(_on_invulnerability_changed)
 	attack_component.attack_started.connect(_on_attack_started)
-	attack_component.phase_changed.connect(_on_attack_phase_changed)
 	attack_component.hit_landed.connect(_on_hit_landed)
 	inventory.weapon_changed.connect(_on_weapon_changed)
 	inventory.inventory_changed.connect(_on_inventory_changed)
@@ -214,18 +212,8 @@ func _on_invulnerability_changed(_active: bool) -> void:
 	_update_body_color()
 
 
-func _on_attack_started(move: AttackMoveDefinition, _index: int) -> void:
+func _on_attack_started(_move: AttackMoveDefinition, _index: int) -> void:
 	attack_requested.emit(global_position, facing)
-	_sync_attack_visual(move)
-
-
-func _on_attack_phase_changed(phase: AttackComponent.Phase, move: AttackMoveDefinition) -> void:
-	match phase:
-		AttackComponent.Phase.ACTIVE:
-			attack_box_visual.visible = true
-			_sync_attack_visual(move)
-		_:
-			attack_box_visual.visible = false
 
 
 func _on_hit_landed(outcome: HitOutcome) -> void:
@@ -246,25 +234,6 @@ func _on_weapon_changed(definition: WeaponDefinition) -> void:
 ## returns the character to the unarmed moves.
 func _apply_equipped_weapon() -> void:
 	attack_component.weapon = inventory.get_equipped_weapon()
-
-
-## Keeps the placeholder attack shape on the same numbers as the hitbox, so
-## what is drawn and what is tested cannot drift apart.
-func _sync_attack_visual(move: AttackMoveDefinition) -> void:
-	if move == null:
-		return
-	var size := move.hitbox_size
-	attack_box_visual.polygon = PackedVector2Array([
-		-size.x * 0.5, -size.y * 0.5,
-		size.x * 0.5, -size.y * 0.5,
-		size.x * 0.5, size.y * 0.5,
-		-size.x * 0.5, size.y * 0.5,
-	])
-	var direction := signf(facing)
-	if is_zero_approx(direction):
-		direction = 1.0
-	attack_box_visual.position = Vector2(move.hitbox_offset.x * direction, move.hitbox_offset.y)
-	attack_box_visual.scale.x = direction
 
 
 func _update_body_color() -> void:

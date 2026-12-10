@@ -332,6 +332,22 @@ IDLE ──start()──▶ WINDUP(change READY) ──时间到──▶ ACTIVE
 - 外形：`visual_scene` 提供可替换节点树（占位用 `Polygon2D` 弧线/刀光），攻击弧的**形状与偏移直接取自 `hitbox_shape`/`hitbox_offset`**，保证视觉与判定同源。
 - 攻击方式差异只能通过数据表达（三段时长、多段、击退、`forced_behavior`、`motion`、`movement_policy`），不允许为某把武器写专属分支；确需特殊逻辑时走 `effects`/技能系统扩展。
 
+### 6.4 攻击范围可视化（`AttackRangeVisualizer`）
+
+攻击范围必须可见，否则玩家只看到角色「打空气」，无法预判攻击落点。可视化由独立组件承担，挂在任意带 `AttackComponent` 的角色下，玩家与敌人共用。
+
+| 项 | 规则 |
+|---|---|
+| 形状 | 取自当前招式的 `hitbox_size`，位置取自 `hitbox_offset` 按攻击者朝向翻转——与攻击框同源，不能另画一套 |
+| 前摇 `WINDUP` | 绿色。范围先行预告，此时打不到人 |
+| 生效 `ACTIVE` | 红色。攻击框此刻是开的 |
+| 后摇 `RECOVERY` | 橙色。招式已定型但已无法命中 |
+| 阶段文字 | 角色头顶显示阶段名与该阶段剩余秒数 |
+| 显隐 | 三个阶段全程可见；攻击结束或被打断时隐藏 |
+| 归属 | 组件自建形状节点（`Polygon2D` + `Line2D` 描边 + `Label`），不依赖场景文件里的节点引用——引擎不解析 `.tscn` 中的节点引用，组件之间靠「按类型找兄弟节点」连接 |
+
+> 颜色与文字是占位表现，不是最终美术；替换为正式攻击特效时仍须保持「视觉与判定同源」。
+
 ## 7. 角色规格
 
 | 组件 | 需求项 | 说明 |
@@ -372,9 +388,10 @@ IDLE ──start()──▶ WINDUP(change READY) ──时间到──▶ ACTIVE
 | 命中信息与结果 | `scripts/combat/hit/hit_info.gd`、`hit_outcome.gd`、`hit_effect.gd` |
 | 碰撞层常量 | `scripts/combat/hit/combat_layers.gd`、`project.godot` 的 `layer_names` |
 | 攻击状态机执行器 | `scripts/combat/attack/attack_component.gd` |
+| 攻击范围可视化（形状/阶段颜色/阶段文字） | `scripts/combat/attack/attack_range_visualizer.gd` |
 | 招式与武器数据 | `scripts/combat/attack/attack_move_definition.gd`、`weapon_definition.gd`、`data/weapons/**` |
 | 武器实例与击退组件 | `scripts/combat/weapon/weapon_instance.gd`、`knockback_component.gd`、`scenes/weapons/**` |
-| 无头测试 | `tests/combat/combat_tests.gd`、`tests/combat/scene_combat_tests.gd` |
+| 无头测试 | `tests/combat/combat_tests.gd`、`tests/combat/scene_combat_tests.gd`、`tests/combat/attack_range_visualizer_tests.gd` |
 
 ### 实现约定（与上文设计的差异）
 
@@ -383,6 +400,7 @@ IDLE ──start()──▶ WINDUP(change READY) ──时间到──▶ ACTIVE
 3. **角色移动只使用 `interrupt()`**：`移动`/`跳跃` 优先级高于 `准备`，因此可以用打断语义表达；只有回到待机是例外（见上一条）。
 4. **`forced_behavior` 等枚举字段在 `.tres` 中按整数序列化**，编辑数据文件时必须对照 `BehaviorState.Kind` 的实际取值（`HIT = 4`，`KNOCKBACK = 8`），写错会静默改变受击行为。数据文件默认不写该字段，继承脚本默认值。
 5. **攻击组件的信号连接是惰性的**：`_ready()` 与 `start()` 都会调用 `_ensure_connections()`，因此组件即使没有进入场景树也能被测试驱动。
+6. **场景文件里的节点引用不会被引擎解析**：把节点路径写进 `.tscn` 的导出属性后，运行时取到的是 `null`（相对写法与场景根相对写法都试过）。组件之间必须按类型找兄弟节点（`_find_sibling`）或在代码里建立关系，不能依赖场景文件里的节点路径。
 
 ## 9. 测试计划
 
@@ -392,6 +410,7 @@ IDLE ──start()──▶ WINDUP(change READY) ──时间到──▶ ACTIVE
 godot --headless --path . --script res://tests/state/state_module_tests.gd
 godot --headless --path . --script res://tests/combat/combat_tests.gd
 godot --headless --path . --script res://tests/combat/scene_combat_tests.gd
+godot --headless --path . --script res://tests/combat/attack_range_visualizer_tests.gd
 ```
 
 已覆盖：
@@ -413,6 +432,7 @@ godot --headless --path . --script res://tests/combat/scene_combat_tests.gd
 - [x] 场景集成：真实 Area2D 检测路径下双方互殴命中、掉血并进入受击状态。
 - [x] 击退位移：击退/击飞/倒地写入目标缓冲，受击不位移；缓冲随时间衰减并停止。
 - [x] 武器击退配置按倍率缩放冲量，并有保底冲量。
+- [x] 攻击范围可视化：形状与招式攻击框同源；前摇绿、生效红、后摇橙；攻击结束或被打断后隐藏；阶段文字随阶段更新；朝向翻转时范围同步翻转；玩家与敌人场景均已接入。
 
 未覆盖（需人工验证）：连段手感、多段攻击的实际节奏、命中停顿的观感、闪避与攻击的交互。
 
@@ -444,3 +464,4 @@ godot --headless --path . --script res://tests/combat/scene_combat_tests.gd
 - 初版提案：依据 2026-12-10 需求（击中组件、属性列表、攻击状态机三段、武器招式列表、角色属性与输入组件）编写；属性列表范围按负责人选择「状态属性 + 战斗属性 + 装备修饰」，命中判定采用 Area2D 攻击框/受击框 + 信号，打断仲裁采用完整优先级表，连段采用后摇切换 + 输入缓冲。
 - 2026-12-10：负责人确认方案，实现 M1–M3；新增「准备」行为状态、统一伤害入口、命中属性快照、多段连段与数据化武器；玩家与敌人改用同一套组件。
 - 2026-12-10：新增「击退」行为状态与击退位移管线、击退/击飞/倒地时长属性、武器实例节点与击退组件。
+- 2026-12-10：新增攻击范围可视化组件 `AttackRangeVisualizer`：按招式数据画攻击范围，前摇绿/生效红/后摇橙，角色头顶显示阶段与剩余时间；玩家与敌人的攻击可视统一由该组件驱动，原先各自手写的攻击框/预警绘制逻辑已下线。

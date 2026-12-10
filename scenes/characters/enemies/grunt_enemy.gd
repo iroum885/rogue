@@ -20,7 +20,6 @@ const FLASH_DURATION: float = 0.24
 
 @onready var body_shape: Polygon2D = $BodyShape
 @onready var collision_shape: CollisionShape2D = $CollisionShape2D
-@onready var attack_warning: Polygon2D = $AttackWarning
 @onready var state_component: StateComponent = $StateComponent
 @onready var attributes: AttributesComponent = $AttributesComponent
 @onready var health_component: HealthComponent = $HealthComponent
@@ -49,9 +48,6 @@ func _ready() -> void:
 	health_component.health_changed.connect(_on_health_changed)
 	health_component.invulnerability_changed.connect(_on_invulnerability_changed)
 	attack_component.attack_started.connect(_on_attack_started)
-	attack_component.phase_changed.connect(_on_attack_phase_changed)
-	state_component.behavior_changed.connect(_on_behavior_changed)
-	attack_warning.visible = false
 
 
 func setup(target: PlayerCharacter, wave: int) -> void:
@@ -146,28 +142,7 @@ func _update_flash(delta: float) -> void:
 
 
 func _on_attack_started(_move: AttackMoveDefinition, _index: int) -> void:
-	attack_warning.visible = true
-	attack_warning.color = Color(1.0, 0.12, 0.16, 0.34)
 	attack_started.emit()
-
-
-func _on_attack_phase_changed(phase: AttackComponent.Phase, _move: AttackMoveDefinition) -> void:
-	if phase == AttackComponent.Phase.ACTIVE:
-		attack_warning.color = Color(1.0, 0.46, 0.18, 0.6)
-	elif phase != AttackComponent.Phase.WINDUP:
-		attack_warning.visible = false
-
-
-func _on_behavior_changed(_previous: BehaviorState, current: BehaviorState) -> void:
-	# Being hit cancels the telegraph; the attack machine already tore itself
-	# down, so nothing else needs to be reset here.
-	if current.kind in [
-		BehaviorState.Kind.HIT,
-		BehaviorState.Kind.KNOCKBACK,
-		BehaviorState.Kind.KNOCKDOWN,
-		BehaviorState.Kind.LAUNCH,
-	]:
-		attack_warning.visible = false
 
 
 func _on_health_changed(_current: int, _maximum: int) -> void:
@@ -185,7 +160,6 @@ func _on_invulnerability_changed(active: bool) -> void:
 func _on_died() -> void:
 	is_alive = false
 	collision_shape.set_deferred("disabled", true)
-	attack_warning.visible = false
 	body_shape.color = Color(0.18, 0.16, 0.22, 0.45)
 	died.emit()
 	queue_free()

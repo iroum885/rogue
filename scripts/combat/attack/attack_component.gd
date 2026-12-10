@@ -121,6 +121,33 @@ func get_current_move() -> AttackMoveDefinition:
 	return _current_move()
 
 
+## The direction the current attack was committed to.
+## The hitbox is placed with the same value, so a visual that mirrors this
+## direction stays aligned with what is actually tested.
+func get_facing() -> float:
+	return _facing
+
+
+## Seconds left in the current phase.
+## The attack component owns the phase clock, so a visual reads the remaining
+## time here instead of running a second timer that could drift.
+func get_phase_remaining_sec() -> float:
+	if phase == Phase.IDLE:
+		return 0.0
+	var move := _current_move()
+	if move == null:
+		return 0.0
+	var total := 0.0
+	match phase:
+		Phase.WINDUP:
+			total = _windup_duration()
+		Phase.ACTIVE:
+			total = move.active_sec
+		Phase.RECOVERY:
+			total = move.recovery_sec
+	return maxf(total - _elapsed, 0.0)
+
+
 # --- Input ----------------------------------------------------------------
 
 ## Called when the attack action is pressed.

@@ -1,4 +1,4 @@
-[gd_scene load_steps=17 format=3]
+[gd_scene load_steps=18 format=3]
 
 [ext_resource type="Script" path="res://scenes/characters/player/player_character.gd" id="1_player"]
 [ext_resource type="Script" path="res://scripts/input/input_router.gd" id="2_input"]
@@ -13,6 +13,7 @@
 [ext_resource type="Script" path="res://scripts/combat/weapon/knockback_component.gd" id="11_knockback"]
 [ext_resource type="Script" path="res://scripts/economy/inventory_component.gd" id="12_inventory"]
 [ext_resource type="Script" path="res://scripts/economy/pickup_component.gd" id="13_pickup"]
+[ext_resource type="Script" path="res://scripts/combat/attack/attack_range_visualizer.gd" id="14_visualizer"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_player"]
 size = Vector2(30, 48)
@@ -48,10 +49,9 @@ script = ExtResource("7_hurtbox")
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox"]
 shape = SubResource("RectangleShape2D_hurt")
 
-[node name="AttackBoxVisual" type="Polygon2D" parent="."]
-visible = false
-color = Color(1, 0.82, 0.32, 0.34)
-polygon = PackedVector2Array(-29, -27, 29, -27, 29, 27, -29, 27)
+[node name="AttackRangeVisualizer" type="Node2D" parent="."]
+script = ExtResource("14_visualizer")
+label_offset = Vector2(-60, -62)
 
 [node name="InputRouter" type="Node2D" parent="."]
 script = ExtResource("2_input")

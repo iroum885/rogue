@@ -16,6 +16,7 @@
 - 游戏：已有 2D 横板动作肉鸽基础可玩切片，包含移动、二段跳、近战、闪避、敌人波次和生命 HUD；不代表完整内容、局外成长或随机房间生成已完成。
 - 状态模块：已实现每角色一个的状态实例（行为状态打断/改变、技能状态施加/消除、属性状态百分比增减与三类查询），已挂接到玩家与敌人；规格见 [`docs/gameplay/STATE_MODULE.md`](docs/gameplay/STATE_MODULE.md)。
 - 战斗设计：击中组件、命中属性快照、攻击状态机（前摇/生效/后摇与连段）、武器招式数据与角色组件装配已实现并接入玩家与敌人；规格见 [`docs/gameplay/HIT_AND_ATTACK.md`](docs/gameplay/HIT_AND_ATTACK.md)。
+- 攻击可视化：玩家与敌人的攻击范围与当前阶段已可视化（前摇绿 / 生效红 / 后摇橙，角色头顶显示阶段与剩余时间），范围形状与招式判定框同源；规格见 [`docs/gameplay/HIT_AND_ATTACK.md`](docs/gameplay/HIT_AND_ATTACK.md)。
 - 背包与拾取：槽位制背包（武器 1 + 被动装备 + 消耗品）、走近按键拾取、武器替换与掉落回双拳已实现，含占位物品数据与自动化测试；规格见 [`docs/gameplay/INVENTORY.md`](docs/gameplay/INVENTORY.md)。敌人掉落表与局外内容尚未实现。
 - 工程：Godot 4.7.2 初始工程与输入原型已建立；当前启动主场景为横板战斗骨架。
 - Steam：计划发售平台（已确认）；发行日期、商店页、Steamworks 功能与交付流程：待规划。
@@ -75,6 +76,14 @@ godot --headless --path . --script res://tests/economy/scene_pickup_tests.gd
 ```
 
 `inventory_tests.gd` 覆盖入库顺序、武器替换、被动装备修饰的施加与释放、堆叠与溢出、满槽替换最旧、消耗品使用与「满血不浪费」；`scene_pickup_tests.gd` 走真实 Area2D 检测路径，覆盖「靠近发现 → 拾取入包 → 攻击组件跟随 → 旧武器掉地 → 丢武器回落双拳」。两者同样以退出码 0/1 表示全部通过或存在失败。
+
+### 无头运行攻击范围可视化测试
+
+```powershell
+godot --headless --path . --script res://tests/combat/attack_range_visualizer_tests.gd
+```
+
+覆盖攻击范围形状与招式判定框同源、前摇/生效/后摇三阶段配色与阶段文字、攻击结束或被打断后隐藏、朝向翻转时范围同步翻转，以及玩家与敌人场景的接入情况。
 
 ## 当前原型操作
 
