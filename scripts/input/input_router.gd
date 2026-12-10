@@ -21,8 +21,11 @@ var _window_has_focus: bool = true
 
 
 func _ready() -> void:
-	get_viewport().focus_entered.connect(_on_focus_entered)
-	get_viewport().focus_exited.connect(_on_focus_exited)
+	var window := get_window()
+	if window != null:
+		window.focus_entered.connect(_on_focus_entered)
+		window.focus_exited.connect(_on_focus_exited)
+		_window_has_focus = window.has_focus()
 	Input.joy_connection_changed.connect(_on_joy_connection_changed)
 	_refresh_gamepad_id()
 
