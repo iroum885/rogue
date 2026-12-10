@@ -168,11 +168,17 @@ last_device: enum             # KEYBOARD_MOUSE / GAMEPAD
 
 ### 当前原型状态
 
-- 当前输入演示场景内联实现了默认关闭的 Input Debug HUD，可按 F3 切换，并可通过 Godot 用户参数 `--input-debug` 启动显示（示例：`godot --path . -- --input-debug`）。
-- 当前原型只在游戏窗口中绘制，不持续写入控制台/磁盘日志；尚未接入项目级 DebugModule 注册/路由。
-- 项目级 DebugModule 实现后，应把全局显示开关与启动参数解析迁出演示场景；Input 页保留输入数据的快照和领域展示，并兼容 `--input-debug` 或提供明确迁移方式。
+- `scenes/input_demo/input_demo.gd` 已接入项目级场景 `DebugModule`：默认关闭，F9 总开关由模块处理，兼容 `--input-debug`、`--debug` 与 `--debug-combat` 启动参数。
+- Input 页通过 `InputRouter.get_debug_snapshot()` 读取只读设备/向量/摇杆/动作数据；采样仅在窗口打开时以 200ms 间隔进行，不逐帧打印控制台或写磁盘。
+- 原输入演示场景内联的 `InputDebugPanel`、F3 处理和参数解析已移除，防止两个 F3 开关叠加或分歧。
 
 ## 11. 已确认项与待验证项
+
+### DebugModule 接入（2026-12-10）
+
+- 战斗演示和输入演示均接入场景级 `DebugModule`；按 F9 显示/隐藏只读窗口，不改变暂停或输入焦点。
+- 输入诊断数据来自 `InputRouter.get_debug_snapshot()`；详见 [`../engineering/DEBUG_MODULE.md`](../engineering/DEBUG_MODULE.md) 当前实现映射。
+- 原定 F3 与 Harness 全局模型快捷键冲突，已改用 F9；桌面窗口中 F9 的可见性和键盘冒泡行为仍需人工试玩确认。
 
 ### 已确认且已实现的初版决策
 

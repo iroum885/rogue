@@ -87,6 +87,42 @@ func get_aim_vector(origin_world_position: Vector2) -> Vector2:
 	return _last_aim_vector
 
 
+func get_debug_snapshot(origin_world_position: Vector2 = Vector2.ZERO) -> Array[String]:
+	## Read-only diagnostics. Call only while the project debug HUD is open.
+	var move_vector := get_move_vector()
+	var aim_vector := get_aim_vector(origin_world_position)
+	var left_raw := Vector2.ZERO
+	var right_raw := Vector2.ZERO
+	if active_gamepad_id >= 0:
+		left_raw = Vector2(
+			Input.get_joy_axis(active_gamepad_id, JOY_AXIS_LEFT_X),
+			Input.get_joy_axis(active_gamepad_id, JOY_AXIS_LEFT_Y)
+		)
+		right_raw = Vector2(
+			Input.get_joy_axis(active_gamepad_id, JOY_AXIS_RIGHT_X),
+			Input.get_joy_axis(active_gamepad_id, JOY_AXIS_RIGHT_Y)
+		)
+	var actions: Array[String] = []
+	for action_name in [
+		&"move_left", &"move_right", &"move_up", &"move_down",
+		&"primary_attack", &"attack_alt", &"jump", &"dash", &"pause",
+	]:
+		if InputMap.has_action(action_name):
+			actions.append("%s=%s" % [String(action_name), is_action_pressed(action_name)])
+	return [
+		"Device: %s | ID: %d | Focus: %s" % [
+			get_device_name(), active_gamepad_id,
+			"yes" if _window_has_focus and DisplayServer.window_is_focused() else "no",
+		],
+		"Move logical: (%.2f, %.2f)" % [move_vector.x, move_vector.y],
+		"Aim logical:  (%.2f, %.2f)" % [aim_vector.x, aim_vector.y],
+		"Left stick raw: (%.2f, %.2f) | Right stick raw: (%.2f, %.2f) | Deadzone: %.2f" % [
+			left_raw.x, left_raw.y, right_raw.x, right_raw.y, GAMEPAD_DEADZONE,
+		],
+		"Actions down: %s" % ", ".join(actions),
+	]
+
+
 func is_action_pressed(action_name: StringName) -> bool:
 	return _window_has_focus and Input.is_action_pressed(action_name)
 

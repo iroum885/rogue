@@ -1,156 +1,172 @@
 class_name GruntEnemy
 extends CharacterBody2D
 
-signal died
+## Basic melee enemy built from the same combat components as the player.
+##
+## The AI only decides when to start an attack and where to walk; the attack
+## state machine, hit detection, damage and behaviour state all come from the
+## shared components.
 
-const MOVE_SPEED: float = 86.0
+signal died
+signal attack_started
+
 const GRAVITY: float = 1400.0
-const ATTACK_RANGE_X: float = 42.0
-const ATTACK_HALF_HEIGHT: float = 31.0
-const ATTACK_WINDUP: float = 0.52
-const ATTACK_ACTIVE_TIME: float = 0.14
-const ATTACK_RECOVERY: float = 0.54
 const ATTACK_COOLDOWN: float = 1.15
-const CONTACT_DAMAGE: int = 1
-const HIT_STUN_TIME: float = 0.24
-const INVULNERABILITY_TIME: float = 0.24
+## Distance at which the AI commits to an attack.
+const ATTACK_TRIGGER_RANGE_X: float = 42.0
+const ATTACK_TRIGGER_RANGE_Y: float = 31.0
+## Seconds the body keeps the hit flash colour.
+const FLASH_DURATION: float = 0.24
 
 @onready var body_shape: Polygon2D = $BodyShape
 @onready var collision_shape: CollisionShape2D = $CollisionShape2D
-@onready var attack_timer: Timer = $AttackTimer
-@onready var attack_phase_timer: Timer = $AttackPhaseTimer
-@onready var warning_arc: Polygon2D = $AttackWarning
-@onready var flash_timer: Timer = $FlashTimer
-@onready var hit_stun_timer: Timer = $HitStunTimer
+@onready var attack_warning: Polygon2D = $AttackWarning
+@onready var state_component: StateComponent = $StateComponent
+@onready var attributes: AttributesComponent = $AttributesComponent
+@onready var health_component: HealthComponent = $HealthComponent
+@onready var hit_component: HitComponent = $HitComponent
+@onready var attack_component: AttackComponent = $AttackComponent
 
 var player: PlayerCharacter
-var max_health: int = 3
-var current_health: int = 3
 var is_alive: bool = true
 var _wave: int = 1
-var _invulnerable: bool = false
-var _attack_phase: int = 0
-var _attack_direction: float = -1.0
-var _hit_stunned: bool = false
+var _attack_cooldown_remaining: float = 0.0
+var _face_direction: float = -1.0
+var _flash_remaining: float = 0.0
+
+## Scene level compatibility accessor.
+var current_health: int:
+	get:
+		return health_component.current_health
+
+var max_health: int:
+	get:
+		return health_component.get_max_health()
 
 
 func _ready() -> void:
-	attack_timer.timeout.connect(_on_attack_timer_timeout)
-	attack_phase_timer.timeout.connect(_on_attack_phase_timer_timeout)
-	flash_timer.timeout.connect(_on_flash_timer_timeout)
-	hit_stun_timer.timeout.connect(_on_hit_stun_timeout)
-	warning_arc.visible = false
+	health_component.died.connect(_on_died)
+	health_component.health_changed.connect(_on_health_changed)
+	health_component.invulnerability_changed.connect(_on_invulnerability_changed)
+	attack_component.attack_started.connect(_on_attack_started)
+	attack_component.phase_changed.connect(_on_attack_phase_changed)
+	state_component.behavior_changed.connect(_on_behavior_changed)
+	attack_warning.visible = false
 
 
 func setup(target: PlayerCharacter, wave: int) -> void:
 	player = target
 	_wave = wave
-	max_health = 2 + mini(wave, 4)
-	current_health = max_health
+	# Wave scaling lives in the AI, not in the shared character definition.
+	health_component.max_health_override = 2 + mini(wave, 4)
+	health_component.reset()
 
 
 func _physics_process(delta: float) -> void:
-	if not is_alive or not is_instance_valid(player) or player.current_health <= 0:
-		velocity.x = move_toward(velocity.x, 0.0, MOVE_SPEED * delta)
+	_update_flash(delta)
+
+	if not is_alive or not is_instance_valid(player) or player.is_dead():
+		velocity.x = move_toward(velocity.x, 0.0, 900.0 * delta)
+		_apply_gravity(delta)
+		move_and_slide()
 		return
 
-	if not is_on_floor():
-		velocity.y += GRAVITY * delta
-	else:
-		velocity.y = 0.0
+	_apply_gravity(delta)
 
-	if _hit_stunned:
+	# A stunned or knocked down character does not act; the state module owns
+	# that decision, the AI only reads it.
+	if state_component.get_behavior_kind() in [
+		BehaviorState.Kind.HIT, BehaviorState.Kind.KNOCKDOWN, BehaviorState.Kind.LAUNCH
+	]:
 		velocity.x = move_toward(velocity.x, 0.0, 900.0 * delta)
 		move_and_slide()
 		return
 
+	if _attack_cooldown_remaining > 0.0:
+		_attack_cooldown_remaining -= delta
+
 	var toward_player := signf(player.global_position.x - global_position.x)
 	var horizontal_distance := absf(player.global_position.x - global_position.x)
 	var vertical_distance := absf(player.global_position.y - global_position.y)
-	if _attack_phase != 0:
+
+	if attack_component.is_attacking():
 		velocity.x = 0.0
-	elif horizontal_distance > ATTACK_RANGE_X or vertical_distance > ATTACK_HALF_HEIGHT:
-		velocity.x = toward_player * MOVE_SPEED
-		if toward_player != 0.0:
+	elif horizontal_distance > ATTACK_TRIGGER_RANGE_X or vertical_distance > ATTACK_TRIGGER_RANGE_Y:
+		velocity.x = toward_player * attributes.get_move_speed()
+		if not is_zero_approx(toward_player):
+			_face_direction = toward_player
 			body_shape.scale.x = toward_player
-	elif attack_timer.is_stopped():
-		_begin_attack(toward_player)
+	elif _attack_cooldown_remaining <= 0.0:
+		_start_attack(toward_player)
+		velocity.x = 0.0
 	else:
 		velocity.x = 0.0
 
 	move_and_slide()
 
 
-func take_damage(amount: int, hit_direction: float) -> void:
-	if not is_alive or _invulnerable or amount <= 0:
+func _start_attack(direction: float) -> void:
+	if is_zero_approx(direction):
+		direction = _face_direction
+	_face_direction = direction
+	body_shape.scale.x = direction
+	if attack_component.request_attack(direction):
+		_attack_cooldown_remaining = ATTACK_COOLDOWN
+
+
+func _apply_gravity(delta: float) -> void:
+	if not is_on_floor():
+		velocity.y += GRAVITY * delta
+	else:
+		velocity.y = 0.0
+
+
+func _update_flash(delta: float) -> void:
+	if _flash_remaining <= 0.0:
 		return
-	current_health -= amount
-	_invulnerable = true
-	_hit_stunned = true
-	velocity = Vector2(hit_direction * 300.0, -95.0)
-	warning_arc.visible = false
-	_attack_phase = 0
-	attack_phase_timer.stop()
-	hit_stun_timer.start(HIT_STUN_TIME)
+	_flash_remaining -= delta
+	if _flash_remaining <= 0.0 and is_alive:
+		body_shape.color = Color(0.93, 0.32, 0.35)
+
+
+func _on_attack_started(_move: AttackMoveDefinition, _index: int) -> void:
+	attack_warning.visible = true
+	attack_warning.color = Color(1.0, 0.12, 0.16, 0.34)
+	attack_started.emit()
+
+
+func _on_attack_phase_changed(phase: AttackComponent.Phase, _move: AttackMoveDefinition) -> void:
+	if phase == AttackComponent.Phase.ACTIVE:
+		attack_warning.color = Color(1.0, 0.46, 0.18, 0.6)
+	elif phase != AttackComponent.Phase.WINDUP:
+		attack_warning.visible = false
+
+
+func _on_behavior_changed(_previous: BehaviorState, current: BehaviorState) -> void:
+	# Being hit cancels the telegraph; the attack machine already tore itself
+	# down, so nothing else needs to be reset here.
+	if current.kind in [
+		BehaviorState.Kind.HIT, BehaviorState.Kind.KNOCKDOWN, BehaviorState.Kind.LAUNCH
+	]:
+		attack_warning.visible = false
+
+
+func _on_health_changed(_current: int, _maximum: int) -> void:
+	if not is_alive:
+		return
+	_flash_remaining = FLASH_DURATION
 	body_shape.color = Color(1.0, 0.92, 0.62)
-	flash_timer.start(INVULNERABILITY_TIME)
-	if current_health <= 0:
-		is_alive = false
-		collision_shape.set_deferred("disabled", true)
-		body_shape.color = Color(0.18, 0.16, 0.22, 0.45)
-		_despawn_after_death()
 
 
-func _despawn_after_death() -> void:
+func _on_invulnerability_changed(active: bool) -> void:
+	if not active and is_alive and _flash_remaining <= 0.0:
+		body_shape.color = Color(0.93, 0.32, 0.35)
+
+
+func _on_died() -> void:
+	is_alive = false
+	collision_shape.set_deferred("disabled", true)
+	attack_warning.visible = false
+	body_shape.color = Color(0.18, 0.16, 0.22, 0.45)
 	died.emit()
 	queue_free()
-
-
-func _begin_attack(direction: float) -> void:
-	if not is_alive or _attack_phase != 0:
-		return
-	_attack_phase = 1
-	_attack_direction = direction if not is_zero_approx(direction) else -body_shape.scale.x
-	body_shape.scale.x = _attack_direction
-	attack_timer.start(ATTACK_COOLDOWN)
-	attack_phase_timer.start(ATTACK_WINDUP)
-	warning_arc.position = Vector2(_attack_direction * ATTACK_RANGE_X * 0.5, 0.0)
-	warning_arc.scale.x = 1.0
-	warning_arc.color = Color(1.0, 0.12, 0.16, 0.34)
-	warning_arc.visible = true
-
-
-func _on_attack_timer_timeout() -> void:
-	if not is_alive or _hit_stunned:
-		return
-	if _attack_phase == 1:
-		_attack_phase = 2
-		warning_arc.color = Color(1.0, 0.46, 0.18, 0.6)
-		attack_phase_timer.start(ATTACK_ACTIVE_TIME)
-	elif _attack_phase == 2:
-		if is_instance_valid(player):
-			var offset := player.global_position - global_position
-			var forward_distance := offset.x * _attack_direction
-			var in_front := forward_distance >= -8.0 and forward_distance <= ATTACK_RANGE_X
-			var in_height := absf(offset.y) <= ATTACK_HALF_HEIGHT
-			if in_front and in_height:
-				player.take_damage(CONTACT_DAMAGE)
-			_attack_phase = 3
-			warning_arc.visible = false
-			attack_phase_timer.start(ATTACK_RECOVERY)
-	elif _attack_phase == 3:
-		_attack_phase = 0
-
-
-func _on_attack_phase_timer_timeout() -> void:
-	_on_attack_timer_timeout()
-
-
-func _on_hit_stun_timeout() -> void:
-	_hit_stunned = false
-
-
-func _on_flash_timer_timeout() -> void:
-	_invulnerable = false
-	if is_alive:
-		body_shape.color = Color(0.93, 0.32, 0.35)

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="AttackMoveDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack/attack_move_definition.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"move.grunt.claw"
+windup_sec = 0.5
+active_sec = 0.14
+recovery_sec = 0.5
+hitbox_offset = Vector2(34, -1)
+hitbox_size = Vector2(58, 62)
+base_damage = 1.0
+damage_multiplier = 1.0
+hit_stun_sec = 0.24
+knockback = Vector2(-300, -95)
+next_move_index = -1
+vfx_id = &"vfx.hit.basic"

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="CharacterDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/character/character_definition.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"character.enemy.grunt"
+display_name = "杂兵"
+faction = &"enemy"
+max_health = 3
+attack_power = 1.0
+defense = 0.0
+crit_chance = 0.0
+crit_damage = 1.5
+move_speed = 86.0
+jump_velocity = -480.0
+tags = Array[StringName]([&"enemy", &"melee"])

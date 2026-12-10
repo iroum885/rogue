@@ -7,6 +7,10 @@ extends RefCounted
 ##
 ## KNOCKDOWN and LAUNCH share one priority tier but stay two separate states:
 ## same tier interrupts each other, and they are still independently queryable.
+##
+## READY (准备) shares the IDLE tier. The attack state machine writes it while
+## an attack is in wind-up or recovery, so those phases can be displaced by any
+## normal behaviour request while the attack owns the body.
 
 enum Kind {
 	IDLE, ## 待机
@@ -16,11 +20,15 @@ enum Kind {
 	HIT, ## 受击
 	KNOCKDOWN, ## 倒地
 	LAUNCH, ## 击飞
+	READY, ## 准备
 }
 
 ## Higher value wins. 倒地 and 击飞 sit on the same tier on purpose.
+## 准备 (READY) shares the 待机 tier so an attack in wind-up or recovery can
+## still be displaced by any normal behaviour request.
 const PRIORITY_BY_KIND: Dictionary = {
 	Kind.IDLE: 0,
+	Kind.READY: 0,
 	Kind.MOVE: 1,
 	Kind.JUMP: 2,
 	Kind.ATTACK: 3,

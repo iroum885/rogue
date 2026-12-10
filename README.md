@@ -14,7 +14,8 @@
 ## 当前状态
 
 - 游戏：已有 2D 横板动作肉鸽基础可玩切片，包含移动、二段跳、近战、闪避、敌人波次和生命 HUD；不代表完整内容、局外成长或随机房间生成已完成。
-- 状态模块：已实现每角色一个的状态实例（行为状态打断/改变、技能状态施加/消除、属性状态百分比增减与三类查询），尚未挂接到玩家与敌人；规格见 [`docs/gameplay/STATE_MODULE.md`](docs/gameplay/STATE_MODULE.md)。
+- 状态模块：已实现每角色一个的状态实例（行为状态打断/改变、技能状态施加/消除、属性状态百分比增减与三类查询），已挂接到玩家与敌人；规格见 [`docs/gameplay/STATE_MODULE.md`](docs/gameplay/STATE_MODULE.md)。
+- 战斗设计：击中组件、命中属性快照、攻击状态机（前摇/生效/后摇与连段）、武器招式数据与角色组件装配已实现并接入玩家与敌人；规格见 [`docs/gameplay/HIT_AND_ATTACK.md`](docs/gameplay/HIT_AND_ATTACK.md)。
 - 工程：Godot 4.7.2 初始工程与输入原型已建立；当前启动主场景为横板战斗骨架。
 - Steam：计划发售平台（已确认）；发行日期、商店页、Steamworks 功能与交付流程：待规划。
 - Godot：初版工程锁定 4.7.2；渲染器、分辨率、测试框架、CI、导出配置及目标操作系统仍待确认。
@@ -56,21 +57,31 @@ godot --headless --path . --script res://tests/state/state_module_tests.gd
 
 该脚本以退出码 0 表示全部通过、1 表示存在失败用例；当前覆盖行为状态打断优先级、霸体免打断、圣洁与污垢互斥、属性百分比叠加与三类查询。
 
+### 无头运行战斗测试
+
+```powershell
+godot --headless --path . --script res://tests/combat/combat_tests.gd
+godot --headless --path . --script res://tests/combat/scene_combat_tests.gd
+```
+
+`combat_tests.gd` 覆盖攻击状态机的阶段推进、行为状态写入、打断退出、连段与输入缓冲、命中结算、去重与属性快照；`scene_combat_tests.gd` 加载真实玩家与敌人场景，验证 Area2D 检测路径下的实际命中、掉血与受击状态。两者同样以退出码 0/1 表示全部通过或存在失败。
+
 ## 当前原型操作
 
 - **键鼠**：A/D 移动，Space 跳跃/二段跳，J 或鼠标左键攻击，Shift 闪避，Esc 暂停。
 - **Xbox 手柄**：左摇杆移动，A 跳跃/二段跳，RT 攻击，RB 闪避，Menu 暂停。
+- 攻击为三段连段（铁剑）：在后摇期间再次按下攻击可接续下一段，最后一段后摇结束后回到待机。
 - 清空当前波次后会自动进入下一波；生命耗尽后按 E（键鼠）或 A（手柄）重新开始。
 
 ## 调试工具
 
-项目级调试模块设计见 [`docs/engineering/DEBUG_MODULE.md`](docs/engineering/DEBUG_MODULE.md)，通用工具规则见 [`docs/engineering/DEBUG_TOOLS.md`](docs/engineering/DEBUG_TOOLS.md)。当前输入演示内的 Input Debug HUD 是一个模块级原型，默认关闭，可按 **F3** 切换显示；启动时可用以下命令打开：
+项目级调试模块规格与当前接入状态见 [`docs/engineering/DEBUG_MODULE.md`](docs/engineering/DEBUG_MODULE.md)，通用工具规则见 [`docs/engineering/DEBUG_TOOLS.md`](docs/engineering/DEBUG_TOOLS.md)。战斗主场景和输入演示均有默认关闭的只读 DebugModule 窗口，按 **F9** 切换（避开 Harness 的 F3 快捷键冲突）；输入、战斗状态、角色生命/招式阶段和近期命中事件都集中显示。启动时可用以下命令默认打开：
 
 ```powershell
-godot --path . -- --input-debug
+godot --path . -- --debug
 ```
 
-`--` 后的 `--input-debug` 是传给游戏的用户参数。该命令当前仅控制输入演示 HUD；未来项目级 DebugModule 实现后，按其统一入口规范迁移。PowerShell 可以从仓库根目录执行；个人 Godot 安装路径不得写入仓库文档或脚本。
+`--` 后的 `--debug` 是传给游戏的用户参数，可在启动战斗或输入演示时默认打开 DebugModule；`--input-debug` 仍兼容并打开同一窗口。按 F9 可在运行时开关。PowerShell 可从仓库根目录执行；个人 Godot 安装路径不得写入仓库文档或脚本。
 
 ## 开始开发前
 

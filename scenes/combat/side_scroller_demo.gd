@@ -13,7 +13,6 @@ const ATTACK_ACTION: StringName = &"primary_attack"
 const ATTACK_ALT_ACTION: StringName = &"attack_alt"
 const DASH_ACTION: StringName = &"dash"
 const PAUSE_ACTION: StringName = &"pause"
-const HITSTOP_DURATION: float = 0.045
 const HITSTOP_SLOWDOWN: float = 0.18
 const PLAYER_START: Vector2 = Vector2(640.0, FLOOR_Y - 52.0)
 
@@ -31,17 +30,30 @@ var _run_over: bool = false
 var _wave_transition_pending: bool = false
 var _pause_overlay: ColorRect
 var _hitstop_timer: SceneTreeTimer
+var _debug_module: DebugModule
+var _debug_sample_elapsed: float = 0.0
 
 
 func _ready() -> void:
 	player.position = PLAYER_START
 	player.died.connect(_on_player_died)
 	player.health_changed.connect(_on_player_health_changed)
-	player.attack_requested.connect(_on_player_attack_requested)
+	player.hit_landed.connect(_on_player_hit_landed)
 	player.dash_started.connect(_on_player_dash_started)
 	controls_label.text = _controls_for_device()
+	gamepad_status_label.text = "调试诊断：按 F9 打开 / 关闭"
 	_pause_overlay = $CanvasLayer/PauseOverlay
 	get_tree().paused = false
+	_debug_module = DebugModule.new()
+	_debug_module.name = "DebugModule"
+	add_child(_debug_module)
+	_debug_module.record_event("Combat scene ready")
+	player.input_router.active_device_changed.connect(_on_debug_device_changed)
+	player.hit_component.hit_received.connect(_on_player_hit_received)
+	player.state_component.behavior_changed.connect(_on_player_behavior_changed)
+	player.attack_component.attack_started.connect(_on_player_attack_started)
+	player.attack_component.attack_interrupted.connect(_on_player_attack_interrupted)
+	player.attack_component.attack_finished.connect(_on_player_attack_finished)
 	_update_hud()
 	_spawn_wave()
 
@@ -50,6 +62,11 @@ func _process(_delta: float) -> void:
 	controls_label.text = _controls_for_device()
 	_pause_text_for_device()
 	_update_gamepad_status()
+	if _debug_module != null and _debug_module.is_visible():
+		_debug_sample_elapsed += _delta
+		if _debug_sample_elapsed >= 0.20:
+			_debug_sample_elapsed = 0.0
+			_refresh_debug_snapshots()
 	if not _run_over and Input.is_action_just_pressed(PAUSE_ACTION):
 		get_tree().paused = not get_tree().paused
 	_pause_overlay.visible = get_tree().paused
@@ -82,32 +99,158 @@ func _spawn_wave() -> void:
 		)
 		enemy.setup(player, _wave)
 		enemy.died.connect(_on_enemy_died)
+		enemy.hit_component.hit_landed.connect(_on_enemy_hit_landed.bind(enemy))
+		enemy.state_component.behavior_changed.connect(_on_enemy_behavior_changed.bind(enemy))
+		enemy.attack_component.attack_started.connect(_on_enemy_attack_started.bind(enemy))
+		enemy.attack_component.attack_interrupted.connect(_on_enemy_attack_interrupted.bind(enemy))
 	_update_hud()
 
 
-func _on_player_attack_requested(attack_origin: Vector2, facing: float) -> void:
-	var hit_count := 0
-	for enemy_node in enemy_container.get_children():
-		var enemy := enemy_node as GruntEnemy
-		if enemy == null or not enemy.is_alive:
-			continue
-		var offset := enemy.global_position - attack_origin
-		var forward_distance := offset.x * facing
-		var in_front := forward_distance >= 0.0
-		var in_reach := forward_distance <= PlayerCharacter.ATTACK_RANGE_X
-		var within_height := absf(offset.y) <= PlayerCharacter.ATTACK_HALF_HEIGHT
-		if in_front and in_reach and within_height:
-			enemy.take_damage(2, facing)
-			hit_count += 1
-	if hit_count > 0:
+func _on_player_hit_landed(outcome: HitOutcome) -> void:
+	# Combat pause and the message text are presentation only; damage, state
+	# and death were already resolved by the combat components.
+	if outcome.hit_stop_sec > 0.0:
 		Engine.time_scale = HITSTOP_SLOWDOWN
-		_hitstop_timer = get_tree().create_timer(HITSTOP_DURATION, true, false, true)
+		_hitstop_timer = get_tree().create_timer(outcome.hit_stop_sec, true, false, true)
 		_hitstop_timer.timeout.connect(_on_hitstop_finished)
-	message_label.text = "重击命中！%d 个敌人被击退" % hit_count if hit_count > 0 else "挥击落空"
+	if _debug_module != null:
+		_debug_module.record_event("PLAYER hit %s for %d%s" % [
+			_describe_target(outcome.target), outcome.final_damage,
+			" (crit)" if outcome.is_crit else "",
+		])
+	if outcome.killed:
+		message_label.text = "击杀！"
+	else:
+		message_label.text = "命中 %d 点伤害" % outcome.final_damage
+
+
+func _on_enemy_hit_landed(outcome: HitOutcome, enemy: GruntEnemy) -> void:
+	if _debug_module != null:
+		_debug_module.record_event("ENEMY %s hit %s for %d%s" % [
+			enemy.name, _describe_target(outcome.target), outcome.final_damage,
+			" (crit)" if outcome.is_crit else "",
+		])
+
+
+func _on_player_hit_received(outcome: HitOutcome) -> void:
+	if _debug_module != null and outcome.final_damage > 0:
+		_debug_module.record_event("PLAYER received %d damage%s" % [
+			outcome.final_damage,
+			"; behavior interrupted" if outcome.behavior_interrupted else "",
+		])
+
+
+func _on_player_behavior_changed(previous: BehaviorState, current: BehaviorState) -> void:
+	if _debug_module != null:
+		_debug_module.record_event("PLAYER state %s -> %s" % [
+			_behavior_name(previous.kind), _behavior_name(current.kind),
+		])
+
+
+func _on_enemy_behavior_changed(
+	previous: BehaviorState, current: BehaviorState, enemy: GruntEnemy
+) -> void:
+	if _debug_module != null:
+		_debug_module.record_event("%s state %s -> %s" % [
+			enemy.name, _behavior_name(previous.kind), _behavior_name(current.kind),
+		])
+
+
+func _on_player_attack_started(move: AttackMoveDefinition, index: int) -> void:
+	if _debug_module != null:
+		_debug_module.record_event("PLAYER attack[%d] %s started" % [index + 1, move.id])
+
+
+func _on_enemy_attack_started(move: AttackMoveDefinition, index: int, enemy: GruntEnemy) -> void:
+	if _debug_module != null:
+		_debug_module.record_event("%s attack[%d] %s started" % [enemy.name, index + 1, move.id])
+
+
+func _on_player_attack_interrupted(kind: BehaviorState.Kind) -> void:
+	if _debug_module != null:
+		_debug_module.record_event("PLAYER attack interrupted by %s" % _behavior_name(kind))
+
+
+func _on_enemy_attack_interrupted(kind: BehaviorState.Kind, enemy: GruntEnemy) -> void:
+	if _debug_module != null:
+		_debug_module.record_event("%s attack interrupted by %s" % [enemy.name, _behavior_name(kind)])
+
+
+func _on_player_attack_finished() -> void:
+	if _debug_module != null:
+		_debug_module.record_event("PLAYER combo finished")
+
+
+func _on_debug_device_changed(device: InputRouter.DeviceType) -> void:
+	if _debug_module == null:
+		return
+	_debug_module.record_event("Input device changed: %s" % ["Keyboard / Mouse" if device == InputRouter.DeviceType.KEYBOARD_MOUSE else "Gamepad"])
+
+
+func _refresh_debug_snapshots() -> void:
+	if _debug_module == null or not _debug_module.is_visible():
+		return
+	_debug_module.set_snapshot(&"input", player.input_router.get_debug_snapshot(player.global_position))
+	var combat_lines: Array[String] = []
+	combat_lines.append("Wave: %d | Enemies alive: %d" % [_wave, enemy_container.get_child_count()])
+	combat_lines.append(_character_debug_line("PLAYER", player.state_component, player.attack_component, player.health_component))
+	for child in enemy_container.get_children():
+		if child is GruntEnemy:
+			var enemy := child as GruntEnemy
+			combat_lines.append(_character_debug_line(enemy.name, enemy.state_component, enemy.attack_component, enemy.health_component))
+	_debug_module.set_snapshot(&"combat", combat_lines)
+
+
+func _character_debug_line(
+	label: String, state: StateComponent, attack: AttackComponent, health: HealthComponent
+) -> String:
+	var move_name := "none"
+	var move := attack.get_current_move()
+	if move != null:
+		move_name = String(move.id)
+	return "%s | HP %d/%d | state %s | attack %s / %s | hitbox %s" % [
+		label,
+		health.current_health,
+		health.get_max_health(),
+		_behavior_name(state.get_behavior_kind()),
+		_attack_phase_name(attack.phase),
+		move_name,
+		"ON" if attack.hit_component != null and attack.hit_component.is_hitbox_open() else "off",
+	]
+
+
+func _behavior_name(kind: BehaviorState.Kind) -> String:
+	match kind:
+		BehaviorState.Kind.IDLE: return "IDLE"
+		BehaviorState.Kind.READY: return "READY"
+		BehaviorState.Kind.MOVE: return "MOVE"
+		BehaviorState.Kind.JUMP: return "JUMP"
+		BehaviorState.Kind.ATTACK: return "ATTACK"
+		BehaviorState.Kind.HIT: return "HIT"
+		BehaviorState.Kind.KNOCKDOWN: return "KNOCKDOWN"
+		BehaviorState.Kind.LAUNCH: return "LAUNCH"
+	return "UNKNOWN"
+
+
+func _attack_phase_name(phase: AttackComponent.Phase) -> String:
+	match phase:
+		AttackComponent.Phase.IDLE: return "IDLE"
+		AttackComponent.Phase.WINDUP: return "WINDUP"
+		AttackComponent.Phase.ACTIVE: return "ACTIVE"
+		AttackComponent.Phase.RECOVERY: return "RECOVERY"
+	return "UNKNOWN"
+
+
+func _describe_target(target: Node) -> String:
+	if target == null:
+		return "unknown"
+	return String(target.name)
 
 
 func _on_player_dash_started() -> void:
 	message_label.text = "闪避！短暂无敌"
+	if _debug_module != null:
+		_debug_module.record_event("PLAYER dash started")
 
 
 func _on_hitstop_finished() -> void:
@@ -147,20 +290,6 @@ func _pause_text_for_device() -> void:
 
 
 func _update_gamepad_status() -> void:
-	var devices := Input.get_connected_joypads()
-	if devices.is_empty():
-		gamepad_status_label.text = "手柄：未检测到（请确认USB/蓝牙已连接并唤醒）"
-		return
-
-	var device_id := devices[0]
-	var device_name := Input.get_joy_name(device_id)
-	var active_actions: Array[String] = []
-	for action_name in MOVE_ACTIONS + [JUMP_ACTION, ATTACK_ACTION, ATTACK_ALT_ACTION, DASH_ACTION, PAUSE_ACTION]:
-		if Input.is_action_pressed(action_name):
-			active_actions.append(String(action_name))
-	if active_actions.is_empty():
-		gamepad_status_label.text = "手柄：%s（ID %d）| 等待按键" % [device_name, device_id]
-	else:
-		gamepad_status_label.text = "手柄：%s（ID %d）| 输入：%s" % [
-			device_name, device_id, ", ".join(active_actions),
-		]
+	# Live device/action diagnostics belong only in the project DebugModule.
+	# Keep the normal HUD as a discoverable hint instead of exposing debug data.
+	gamepad_status_label.text = "输入/战斗诊断：按 F9 打开调试窗口"

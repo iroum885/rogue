@@ -1,9 +1,20 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://scenes/characters/enemies/grunt_enemy.gd" id="1_enemy"]
+[ext_resource type="Script" path="res://scripts/combat/state/state_component.gd" id="2_state"]
+[ext_resource type="Script" path="res://scripts/combat/character/attributes_component.gd" id="3_attributes"]
+[ext_resource type="Script" path="res://scripts/combat/character/health_component.gd" id="4_health"]
+[ext_resource type="Script" path="res://scripts/combat/hit/hit_component.gd" id="5_hit"]
+[ext_resource type="Script" path="res://scripts/combat/hit/hurtbox.gd" id="6_hurtbox"]
+[ext_resource type="Script" path="res://scripts/combat/attack/attack_component.gd" id="7_attack"]
+[ext_resource type="Resource" path="res://data/characters/grunt.tres" id="8_definition"]
+[ext_resource type="Resource" path="res://data/weapons/grunt_claw.tres" id="9_weapon"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_enemy"]
 size = Vector2(32, 38)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_hurt"]
+size = Vector2(36, 40)
 
 [node name="GruntEnemy" type="CharacterBody2D"]
 collision_layer = 4
@@ -22,23 +33,33 @@ color = Color(0.12, 0.08, 0.12, 1)
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 shape = SubResource("RectangleShape2D_enemy")
 
+[node name="Hurtbox" type="Area2D" parent="."]
+script = ExtResource("6_hurtbox")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox"]
+shape = SubResource("RectangleShape2D_hurt")
+
 [node name="AttackWarning" type="Polygon2D" parent="."]
 position = Vector2(-21, -1)
 polygon = PackedVector2Array(0, -31, 22, -36, 44, -30, 58, 0, 44, 30, 22, 36, 0, 31)
 color = Color(1, 0.12, 0.16, 0.34)
 visible = false
 
-[node name="AttackTimer" type="Timer" parent="."]
-wait_time = 1.15
-one_shot = true
+[node name="StateComponent" type="Node" parent="."]
+script = ExtResource("2_state")
 
-[node name="AttackPhaseTimer" type="Timer" parent="."]
-one_shot = true
+[node name="AttributesComponent" type="Node" parent="."]
+script = ExtResource("3_attributes")
+definition = ExtResource("8_definition")
 
-[node name="FlashTimer" type="Timer" parent="."]
-wait_time = 0.24
-one_shot = true
+[node name="HealthComponent" type="Node" parent="."]
+script = ExtResource("4_health")
+post_hit_invulnerability_sec = 0.24
 
-[node name="HitStunTimer" type="Timer" parent="."]
-wait_time = 0.24
-one_shot = true
+[node name="HitComponent" type="Node2D" parent="."]
+script = ExtResource("5_hit")
+faction = &"enemy"
+
+[node name="AttackComponent" type="Node" parent="."]
+script = ExtResource("7_attack")
+weapon = ExtResource("9_weapon")

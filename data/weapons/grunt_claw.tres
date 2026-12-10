@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="WeaponDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack/weapon_definition.gd" id="1_script"]
+[ext_resource type="Resource" path="res://data/weapons/moves/grunt_claw.tres" id="2_move"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"weapon.grunt.claw"
+display_name = "爪击"
+base_damage = 1.0
+attack_moves = Array[Resource]([ExtResource("2_move")])
+damage_type = &"physical"
+tags = Array[StringName]([&"melee", &"enemy"])

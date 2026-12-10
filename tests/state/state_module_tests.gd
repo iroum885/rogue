@@ -24,6 +24,7 @@ func _initialize() -> void:
 	_test_attribute_bounds()
 	_test_attribute_state_queries()
 	_test_bleed_ratio()
+	_test_ready_shares_idle_tier()
 
 	if _failures == 0:
 		print("state module tests: %d checks passed" % _checks)
@@ -251,4 +252,35 @@ func _test_bleed_ratio() -> void:
 	_check(is_equal_approx(component.advance(1.0), 0.1), "bleed drains 10 percent per second")
 	_check(is_equal_approx(component.take_bleed_ratio(), 0.1), "bleed ratio is queued")
 	_check(is_equal_approx(component.take_bleed_ratio(), 0.0), "bleed queue drains once")
+	component.free()
+
+
+func _test_ready_shares_idle_tier() -> void:
+	var component := _make_component()
+
+	# 准备 (READY) sits on the 待机 tier, so it never outranks a normal
+	# behaviour request and can always be displaced.
+	_check(
+		BehaviorState.new(BehaviorState.Kind.READY).get_priority()
+		== BehaviorState.new(BehaviorState.Kind.IDLE).get_priority(),
+		"READY shares the IDLE priority tier"
+	)
+	_check(
+		BehaviorState.new(BehaviorState.Kind.READY).get_priority()
+		< BehaviorState.new(BehaviorState.Kind.MOVE).get_priority(),
+		"READY is outranked by MOVE"
+	)
+
+	# Same tier means READY and IDLE interrupt each other.
+	component.change(BehaviorState.Kind.READY)
+	_check(component.get_behavior_kind() == BehaviorState.Kind.READY, "behaviour is READY")
+	_check(component.interrupt(BehaviorState.Kind.MOVE), "MOVE interrupts READY")
+	_check(component.get_behavior_kind() == BehaviorState.Kind.MOVE, "behaviour is MOVE")
+
+	# An attack in wind-up or recovery drops to READY and can therefore be
+	# interrupted, while the active phase keeps the ATTACK tier.
+	component.change(BehaviorState.Kind.ATTACK)
+	_check(not component.interrupt(BehaviorState.Kind.MOVE), "ATTACK cannot be interrupted by MOVE")
+	component.change(BehaviorState.Kind.READY)
+	_check(component.interrupt(BehaviorState.Kind.MOVE), "READY can be interrupted by MOVE")
 	component.free()

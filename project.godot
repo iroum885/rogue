@@ -101,6 +101,14 @@ window/size/viewport_height=720
 window/size/window_width_override=1280
 window/size/window_height_override=720
 
+[layer_names]
+
+2d_physics/layer_1="world"
+2d_physics/layer_2="player_body"
+2d_physics/layer_3="enemy_body"
+2d_physics/layer_4="hurtbox"
+2d_physics/layer_5="attack_hitbox"
+
 [rendering]
 
 renderer/rendering_method="gl_compatibility"

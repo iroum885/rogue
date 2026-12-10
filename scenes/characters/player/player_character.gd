@@ -1,61 +1,79 @@
 class_name PlayerCharacter
 extends CharacterBody2D
 
+## Player character driven by the shared combat components.
+##
+## The character owns no combat rules of its own: state, attributes, health,
+## hit detection and the attack state machine live in their own components.
+## This script only turns input into intent, moves the body and keeps the
+## placeholder visuals in sync.
+
 signal health_changed(current: int, maximum: int)
 signal died
+## Emitted when an attack state machine starts, for scene level feedback.
 signal attack_requested(attack_origin: Vector2, facing: float)
 signal dash_started
-signal hit_landed
+signal hit_landed(outcome: HitOutcome)
 
-const MOVE_SPEED: float = 300.0
-const JUMP_VELOCITY: float = -560.0
-const GRAVITY: float = 1500.0
 const DASH_SPEED: float = 670.0
 const DASH_DURATION: float = 0.18
 const DASH_COOLDOWN: float = 0.55
+const GRAVITY: float = 1500.0
 const DASH_ACTION: StringName = &"dash"
-const ATTACK_WINDUP: float = 0.16
-const ATTACK_ACTIVE_TIME: float = 0.10
-const ATTACK_RECOVERY: float = 0.28
-const ATTACK_RANGE_X: float = 58.0
-const ATTACK_HALF_HEIGHT: float = 27.0
-const ATTACK_CENTER_X: float = 36.0
-const ATTACK_CENTER_Y: float = -9.0
-const ATTACK_HITSTOP: float = 0.045
 const JUMP_ACTION: StringName = &"jump"
 const MAX_JUMPS: int = 2
-const INVULNERABILITY_TIME: float = 0.75
+const ATTACK_ACTION: StringName = &"primary_attack"
+const ATTACK_ALT_ACTION: StringName = &"attack_alt"
 
 @onready var input_router: InputRouter = $InputRouter
 @onready var body_shape: Polygon2D = $BodyShape
-@onready var attack_arc: Polygon2D = $AttackArc
-@onready var attack_hitbox: Polygon2D = $AttackHitbox
-@onready var attack_phase_timer: Timer = $AttackPhaseTimer
+@onready var attack_box_visual: Polygon2D = $AttackBoxVisual
+@onready var state_component: StateComponent = $StateComponent
+@onready var attributes: AttributesComponent = $AttributesComponent
+@onready var health_component: HealthComponent = $HealthComponent
+@onready var hit_component: HitComponent = $HitComponent
+@onready var attack_component: AttackComponent = $AttackComponent
 @onready var dash_timer: Timer = $DashTimer
 @onready var dash_cooldown_timer: Timer = $DashCooldownTimer
-@onready var invulnerability_timer: Timer = $InvulnerabilityTimer
 
-var max_health: int = 8
-var current_health: int = 8
 var facing: float = 1.0
 var _jumps_used: int = 0
-var _attack_ready: bool = true
-var _attack_phase: int = 0
-var _attack_facing: float = 1.0
 var _dash_ready: bool = true
 var _dash_direction: float = 1.0
 var _dead: bool = false
-var _invulnerable: bool = false
+
+## Read-only compatibility accessors for scene level HUD code.
+var current_health: int:
+	get:
+		return health_component.current_health
+
+var max_health: int:
+	get:
+		return health_component.get_max_health()
 
 
 func _ready() -> void:
-	attack_arc.visible = false
-	attack_hitbox.visible = false
-	attack_phase_timer.timeout.connect(_on_attack_phase_timer_timeout)
 	dash_timer.timeout.connect(_on_dash_timer_timeout)
-	dash_cooldown_timer.timeout.connect(_on_dash_cooldown_timeout)
-	invulnerability_timer.timeout.connect(_on_invulnerability_timeout)
+	dash_cooldown_timer.timeout.connect(_on_dash_cooldown_timer_timeout)
+	health_component.health_changed.connect(_on_health_changed)
+	health_component.died.connect(_on_died)
+	health_component.invulnerability_changed.connect(_on_invulnerability_changed)
+	attack_component.attack_started.connect(_on_attack_started)
+	attack_component.phase_changed.connect(_on_attack_phase_changed)
+	attack_component.hit_landed.connect(_on_hit_landed)
 	_update_body_color()
+
+
+func get_max_health() -> int:
+	return health_component.get_max_health()
+
+
+func get_current_health() -> int:
+	return health_component.current_health
+
+
+func is_dead() -> bool:
+	return _dead
 
 
 func _physics_process(delta: float) -> void:
@@ -64,7 +82,12 @@ func _physics_process(delta: float) -> void:
 		return
 
 	var move_axis := input_router.get_move_vector().x
-	if absf(move_axis) > 0.08 and _attack_phase == 0:
+	var movement_locked := attack_component.is_locking_movement()
+	if movement_locked:
+		# The attack owns the body, so no movement intent is issued at all.
+		move_axis = 0.0
+
+	if not movement_locked and absf(move_axis) > 0.08:
 		facing = signf(move_axis)
 		body_shape.scale.x = facing
 
@@ -74,100 +97,133 @@ func _physics_process(delta: float) -> void:
 		velocity.y += GRAVITY * delta
 
 	if dash_timer.is_stopped():
-		velocity.x = move_axis * MOVE_SPEED
+		velocity.x = move_axis * attributes.get_move_speed()
 	else:
 		velocity.x = _dash_direction * DASH_SPEED
 
-	if input_router.is_action_just_pressed(JUMP_ACTION) and _jumps_used < MAX_JUMPS:
-		velocity.y = JUMP_VELOCITY if _jumps_used == 0 else JUMP_VELOCITY * 0.88
+	if not movement_locked and input_router.is_action_just_pressed(JUMP_ACTION) and _jumps_used < MAX_JUMPS:
+		velocity.y = attributes.get_jump_velocity()
+		if _jumps_used > 0:
+			# The second jump is slightly weaker so double jumping stays a
+			# situational tool instead of a free extra height.
+			velocity.y *= 0.88
 		_jumps_used += 1
 
-	if input_router.is_action_just_pressed(&"primary_attack") or input_router.is_action_just_pressed(&"attack_alt"):
-		_perform_attack()
+	if input_router.is_action_just_pressed(ATTACK_ACTION) or input_router.is_action_just_pressed(ATTACK_ALT_ACTION):
+		attack_component.request_attack(facing)
 	if input_router.is_action_just_pressed(DASH_ACTION) and _dash_ready:
 		_start_dash()
 
+	_update_behavior_state(move_axis)
 	move_and_slide()
 
 
-func take_damage(amount: int) -> void:
-	if _dead or _invulnerable or amount <= 0:
+## Mirrors the movement intent into the behaviour state.
+##
+## The state module is the single authority. Movement and jumping only
+## *request* a state through interrupt(), so a higher priority state such as
+## 受击 or 倒地 is never overwritten by walking or falling. 待机 is written only
+## as the fallback after our own movement state, never as a blanket reset.
+func _update_behavior_state(move_axis: float) -> void:
+	if attack_component.is_attacking():
 		return
-	current_health = maxi(current_health - amount, 0)
-	_invulnerable = true
-	invulnerability_timer.start(INVULNERABILITY_TIME)
-	_update_body_color()
-	health_changed.emit(current_health, max_health)
-	if current_health == 0:
-		_dead = true
-		died.emit()
-
-
-func _perform_attack() -> void:
-	if not _attack_ready or _dead:
+	var kind := state_component.get_behavior_kind()
+	match kind:
+		BehaviorState.Kind.HIT, BehaviorState.Kind.KNOCKDOWN, BehaviorState.Kind.LAUNCH, BehaviorState.Kind.ATTACK:
+			# Somebody with higher priority owns the body; do not fight it.
+			return
+	if not is_on_floor():
+		if kind != BehaviorState.Kind.JUMP:
+			state_component.interrupt(BehaviorState.Kind.JUMP)
 		return
-	_attack_ready = false
-	_attack_phase = 1
-	_attack_facing = facing
-	attack_arc.position = Vector2(ATTACK_CENTER_X * _attack_facing, ATTACK_CENTER_Y)
-	attack_hitbox.position = Vector2(ATTACK_CENTER_X * _attack_facing, ATTACK_CENTER_Y)
-	attack_arc.scale.x = 1.0
-	attack_hitbox.scale.x = 1.0
-	attack_arc.color = Color(1.0, 0.38, 0.25, 0.58)
-	attack_hitbox.color = Color(1.0, 0.24, 0.18, 0.16)
-	attack_arc.visible = true
-	attack_hitbox.visible = true
-	attack_phase_timer.start(ATTACK_WINDUP)
-
-
-func _on_attack_phase_timer_timeout() -> void:
-	if _attack_phase == 1:
-		_attack_phase = 2
-		attack_arc.color = Color(1.0, 0.9, 0.42, 0.9)
-		attack_hitbox.color = Color(0.35, 1.0, 0.58, 0.3)
-		attack_requested.emit(global_position, _attack_facing)
-		attack_phase_timer.start(ATTACK_ACTIVE_TIME)
-	elif _attack_phase == 2:
-		_attack_phase = 3
-		attack_arc.visible = false
-		attack_hitbox.visible = false
-		velocity.x = -_attack_facing * 28.0
-		attack_phase_timer.start(ATTACK_RECOVERY)
-	elif _attack_phase == 3:
-		_attack_phase = 0
-		_attack_ready = true
+	if absf(move_axis) > 0.08:
+		if kind != BehaviorState.Kind.MOVE:
+			state_component.interrupt(BehaviorState.Kind.MOVE)
+		return
+	if kind == BehaviorState.Kind.MOVE or kind == BehaviorState.Kind.JUMP:
+		# 待机 cannot outrank 移动 or 跳跃 on the priority table, so the
+		# fallback back to idle is an explicit change. It is only safe
+		# because the states above already returned for every state with a
+		# higher priority than idle.
+		state_component.change(BehaviorState.Kind.IDLE)
 
 
 func _start_dash() -> void:
 	_dash_ready = false
 	_dash_direction = facing
-	_invulnerable = true
+	health_component.grant_invulnerability(DASH_DURATION + 0.08)
 	dash_timer.start(DASH_DURATION)
 	dash_cooldown_timer.start(DASH_COOLDOWN)
-	invulnerability_timer.start(DASH_DURATION + 0.08)
 	dash_started.emit()
 	_update_body_color()
-
-
-func _update_body_color() -> void:
-	if _dead:
-		body_shape.color = Color(0.18, 0.18, 0.22)
-	elif _invulnerable:
-		body_shape.color = Color(0.55, 0.9, 1.0)
-	elif current_health <= 2:
-		body_shape.color = Color(1.0, 0.35, 0.28)
-	else:
-		body_shape.color = Color(0.24, 0.78, 0.92)
 
 
 func _on_dash_timer_timeout() -> void:
 	velocity.x = 0.0
 
 
-func _on_dash_cooldown_timeout() -> void:
+func _on_dash_cooldown_timer_timeout() -> void:
 	_dash_ready = true
 
 
-func _on_invulnerability_timeout() -> void:
-	_invulnerable = false
+func _on_health_changed(current: int, maximum: int) -> void:
+	health_changed.emit(current, maximum)
 	_update_body_color()
+
+
+func _on_died() -> void:
+	_dead = true
+	died.emit()
+	_update_body_color()
+
+
+func _on_invulnerability_changed(_active: bool) -> void:
+	_update_body_color()
+
+
+func _on_attack_started(move: AttackMoveDefinition, _index: int) -> void:
+	attack_requested.emit(global_position, facing)
+	_sync_attack_visual(move)
+
+
+func _on_attack_phase_changed(phase: AttackComponent.Phase, move: AttackMoveDefinition) -> void:
+	match phase:
+		AttackComponent.Phase.ACTIVE:
+			attack_box_visual.visible = true
+			_sync_attack_visual(move)
+		_:
+			attack_box_visual.visible = false
+
+
+func _on_hit_landed(outcome: HitOutcome) -> void:
+	hit_landed.emit(outcome)
+
+
+## Keeps the placeholder attack shape on the same numbers as the hitbox, so
+## what is drawn and what is tested cannot drift apart.
+func _sync_attack_visual(move: AttackMoveDefinition) -> void:
+	if move == null:
+		return
+	var size := move.hitbox_size
+	attack_box_visual.polygon = PackedVector2Array([
+		-size.x * 0.5, -size.y * 0.5,
+		size.x * 0.5, -size.y * 0.5,
+		size.x * 0.5, size.y * 0.5,
+		-size.x * 0.5, size.y * 0.5,
+	])
+	var direction := signf(facing)
+	if is_zero_approx(direction):
+		direction = 1.0
+	attack_box_visual.position = Vector2(move.hitbox_offset.x * direction, move.hitbox_offset.y)
+	attack_box_visual.scale.x = direction
+
+
+func _update_body_color() -> void:
+	if _dead:
+		body_shape.color = Color(0.18, 0.18, 0.22)
+	elif health_component.is_invulnerable():
+		body_shape.color = Color(0.55, 0.9, 1.0)
+	elif health_component.current_health <= 2:
+		body_shape.color = Color(1.0, 0.35, 0.28)
+	else:
+		body_shape.color = Color(0.24, 0.78, 0.92)

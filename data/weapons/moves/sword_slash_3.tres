@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="AttackMoveDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack/attack_move_definition.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"move.sword.slash_3"
+windup_sec = 0.24
+active_sec = 0.12
+recovery_sec = 0.34
+hitbox_offset = Vector2(48, -9)
+hitbox_size = Vector2(74, 56)
+base_damage = 3.6
+damage_multiplier = 1.35
+hit_stun_sec = 0.34
+knockback = Vector2(430, -120)
+hit_stop_sec = 0.06
+next_move_index = -1
+vfx_id = &"vfx.hit.basic"
