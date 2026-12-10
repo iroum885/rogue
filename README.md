@@ -75,13 +75,13 @@ godot --headless --path . --script res://tests/combat/scene_combat_tests.gd
 
 ## 调试工具
 
-项目级调试模块规格与当前接入状态见 [`docs/engineering/DEBUG_MODULE.md`](docs/engineering/DEBUG_MODULE.md)，通用工具规则见 [`docs/engineering/DEBUG_TOOLS.md`](docs/engineering/DEBUG_TOOLS.md)。战斗主场景和输入演示均有默认关闭的只读 DebugModule 窗口，按 **F9** 切换（避开 Harness 的 F3 快捷键冲突）；输入、战斗状态、角色生命/招式阶段和近期命中事件都集中显示。启动时可用以下命令默认打开：
+项目级调试模块规格与当前接入状态见 [`docs/engineering/DEBUG_MODULE.md`](docs/engineering/DEBUG_MODULE.md)，通用工具规则见 [`docs/engineering/DEBUG_TOOLS.md`](docs/engineering/DEBUG_TOOLS.md)。主程序使用同一个窗口：左侧渲染游戏画面，右侧是 DebugModule 终端调试侧栏，按 **F9** 折叠/展开右侧栏（避开 Harness 的 F3 快捷键冲突）；游戏区域保持 16:9 并随窗口等比缩放，侧栏收起时游戏区域铺满整个窗口。实时事件日志、输入/战斗诊断分别显示，命令行仅接受 `help`、`clear`、`status`、`input`、`combat`、`close` 白名单命令，不执行脚本、shell 或玩法修改。启动时可用以下命令默认打开调试栏：
 
 ```powershell
 godot --path . -- --debug
 ```
 
-`--` 后的 `--debug` 是传给游戏的用户参数，可在启动战斗或输入演示时默认打开 DebugModule；`--input-debug` 仍兼容并打开同一窗口。按 F9 可在运行时开关。PowerShell 可从仓库根目录执行；个人 Godot 安装路径不得写入仓库文档或脚本。
+`--` 后的 `--debug` 是传给游戏的用户参数，可在启动时默认显示调试栏；`--input-debug` 仍兼容。按 F9 可折叠/展开右侧栏。命令示例：`help` 查看命令、`status` 查看模块状态、`input` / `combat` 查看快照、`clear` 清空本次运行日志、`close` 折叠调试栏。PowerShell 可从仓库根目录执行；个人 Godot 安装路径不得写入仓库文档或脚本。
 
 ## 开始开发前
 

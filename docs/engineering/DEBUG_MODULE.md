@@ -178,13 +178,13 @@ scenes/debug/
 
 | 职责 | 实现位置 | 状态 |
 |---|---|---|
-| 场景级 DebugModule：F9（避开 Harness F3 快捷键冲突）、`--debug` / `--debug-combat` / `--input-debug`、只读面板、200ms 刷新、有界事件缓存 | `scripts/debug/debug_module.gd` | 已实现；不注册 Autoload |
+| 主窗口壳中的嵌入式 DebugModule：同窗双区域布局，F9 折叠/展开右侧终端栏（避开 Harness F3 快捷键冲突）、`--debug` / `--debug-combat` / `--input-debug` 启动参数、200ms 快照刷新、有界内存事件缓存、白名单只读命令 | `scripts/debug/debug_module.gd` | 已实现；不注册 Autoload |
 | Combat/AI 诊断快照与事件接入 | `scenes/combat/side_scroller_demo.gd` | 已实现：角色 HP/行为/攻击阶段/当前招式/命中框、波次与敌人数量；状态切换/攻击/命中/闪避事件 |
 | Input 诊断快照 | `scripts/input/input_router.gd::get_debug_snapshot()` | 已实现：设备/ID/焦点、逻辑移动与瞄准、摇杆原值、死区、动作状态 |
 | 输入演示场景调试集成 | `scenes/input_demo/input_demo.gd` | 已迁移到 DebugModule，删除独立 F3 面板和单独参数解析 |
 | 通用 Autoload/注册表、Release 构建隔离、更多领域视图 | — | 未实现 |
 
-当前测试覆盖导入、状态/战斗组件和场景战斗集成；DebugModule 的 GUI F9 交互需在桌面窗口中人工确认。场景级实例只在相应演示场景存在时工作，不意味着模块跨场景持久化。
+当前测试覆盖导入、状态/战斗组件和场景战斗集成；DebugModule 的桌面 F9 交互和同窗布局需人工目视确认。主程序通过 `scenes/boot/debuggable_game.tscn` 将游戏场景渲染到按设计比例缩放的 SubViewport，并在同一个 OS 窗口中显示调试终端侧栏；隐藏侧栏会移除整列占位，让游戏区域铺满窗口。单独运行战斗/输入演示场景时，场景会复用已有模块；没有外层壳时自动退化为右侧叠加层侧栏。
 
 ## 13. 尚待负责人确认
 

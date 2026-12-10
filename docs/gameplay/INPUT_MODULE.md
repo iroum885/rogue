@@ -168,7 +168,7 @@ last_device: enum             # KEYBOARD_MOUSE / GAMEPAD
 
 ### 当前原型状态
 
-- `scenes/input_demo/input_demo.gd` 已接入项目级场景 `DebugModule`：默认关闭，F9 总开关由模块处理，兼容 `--input-debug`、`--debug` 与 `--debug-combat` 启动参数。
+- `scenes/input_demo/input_demo.gd` 已接入项目级场景 `DebugModule`：默认关闭，F9 总开关由模块处理，兼容 `--input-debug`、`--debug` 与 `--debug-combat` 启动参数。主程序的 DebugModule 显示为同一窗口内的终端侧栏，提供有界实时日志、诊断快照和白名单只读命令。
 - Input 页通过 `InputRouter.get_debug_snapshot()` 读取只读设备/向量/摇杆/动作数据；采样仅在窗口打开时以 200ms 间隔进行，不逐帧打印控制台或写磁盘。
 - 原输入演示场景内联的 `InputDebugPanel`、F3 处理和参数解析已移除，防止两个 F3 开关叠加或分歧。
 
