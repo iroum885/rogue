@@ -24,4 +24,11 @@ extends Resource
 @export var knockback_resistance: float = 0.0
 ## 0..1 fraction removed from incoming hit stun.
 @export var stun_resistance: float = 0.0
+## Base seconds of the 击退 (knockback) behaviour state. The matching
+## percentage attribute scales it, so the base stays a plain number here.
+@export var base_knockback_sec: float = 0.45
+## Base seconds of the 击飞 (launch) behaviour state.
+@export var base_launch_sec: float = 0.45
+## Base seconds of the 倒地 (knockdown) behaviour state.
+@export var base_knockdown_sec: float = 0.55
 @export var tags: Array[StringName] = []

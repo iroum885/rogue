@@ -30,6 +30,10 @@ signal skill_state_removed(state: SkillState)
 signal skill_state_rejected(kind: SkillState.Kind, reason: StringName)
 signal attribute_state_added(state: AttributeState)
 signal attribute_state_removed(state: AttributeState)
+## Emitted after the percentage of an attribute state changed. It is separate
+## from attribute_state_added because that one fires when the state is
+## created, before the new percentage is known.
+signal attribute_state_changed(state: AttributeState)
 ## Emitted by auto advance with the fraction of maximum health to drain.
 signal bleed_ratio_accumulated(ratio: float)
 
@@ -38,10 +42,27 @@ const REASON_SUPER_ARMOR: StringName = &"super_armor"
 const REASON_LOWER_PRIORITY: StringName = &"lower_priority"
 const REASON_HOLY_IMMUNE: StringName = &"holy_immune"
 
+## Behaviour states that follow another one when its timer runs out.
+## 击飞 ends in 倒地, so a launched character lands and stays down before it
+## recovers. Every other timed state falls back to the default behaviour.
+const TIMEOUT_TRANSITIONS: Dictionary = {
+	BehaviorState.Kind.LAUNCH: BehaviorState.Kind.KNOCKDOWN,
+}
+
 ## Advances behaviour timers, skill timers and bleed automatically each frame.
 @export var auto_advance: bool = true
 ## Behaviour state returned to once a timed behaviour state expires.
 @export var default_behavior_kind: BehaviorState.Kind = BehaviorState.Kind.IDLE
+
+## Seconds the 击退 / 击飞 / 倒地 behaviour states last for this character.
+## The attributes component owns these numbers, because they come from the
+## character's own attribute list, and refreshes them whenever that list
+## changes. The defaults here keep the component usable on its own.
+var _behavior_durations: Dictionary = {
+	BehaviorState.Kind.KNOCKBACK: 0.45,
+	BehaviorState.Kind.LAUNCH: 0.45,
+	BehaviorState.Kind.KNOCKDOWN: 0.55,
+}
 
 var _behavior: BehaviorState = BehaviorState.new(BehaviorState.Kind.IDLE)
 var _skill_states: Array[SkillState] = []
@@ -108,6 +129,18 @@ func interrupt(kind: BehaviorState.Kind, duration_sec: float = 0.0) -> bool:
 	return true
 
 
+## Registers how long a behaviour state lasts for this character. The values
+## come from the character's own attribute list, so they are refreshed whenever
+## the attributes change.
+func set_behavior_duration(kind: BehaviorState.Kind, duration_sec: float) -> void:
+	_behavior_durations[kind] = maxf(duration_sec, 0.0)
+
+
+## The registered duration of a behaviour state, in seconds.
+func get_behavior_duration(kind: BehaviorState.Kind) -> float:
+	return float(_behavior_durations.get(kind, 0.0))
+
+
 ## Replaces the behaviour state regardless of priority.
 func change(kind: BehaviorState.Kind, duration_sec: float = 0.0) -> void:
 	_replace_behavior(_build_behavior(kind, duration_sec))
@@ -124,7 +157,13 @@ func _build_behavior(kind: BehaviorState.Kind, duration_sec: float) -> BehaviorS
 	var duration := duration_sec
 	if kind == BehaviorState.Kind.HIT:
 		duration = get_hit_stun_duration(duration_sec)
-	return BehaviorState.new(kind, duration)
+	elif duration <= 0.0:
+		# 击退, 击飞 and 倒地 keep their length in the character's own
+		# attribute list instead of in the attack move.
+		duration = get_behavior_duration(kind)
+	var behavior := BehaviorState.new(kind, duration)
+	behavior.next_kind = TIMEOUT_TRANSITIONS.get(kind, BehaviorState.Kind.IDLE)
+	return behavior
 
 
 func _replace_behavior(next: BehaviorState) -> void:
@@ -137,8 +176,16 @@ func _replace_behavior(next: BehaviorState) -> void:
 func _advance_behavior(delta: float) -> void:
 	if not _behavior.has_timeout():
 		return
-	if _behavior.advance(delta):
-		_replace_behavior(BehaviorState.new(default_behavior_kind))
+	if not _behavior.advance(delta):
+		return
+	if _behavior.next_kind != BehaviorState.Kind.IDLE:
+		# 击飞 lands into 倒地. The follow-up state is written directly: this
+		# is the state module's own rule, not an external interruption. Its
+		# duration is taken from the character again, so a changed attribute
+		# applies to the landing as well.
+		_replace_behavior(_build_behavior(_behavior.next_kind, 0.0))
+		return
+	_replace_behavior(BehaviorState.new(default_behavior_kind))
 
 
 # --- Skill state -----------------------------------------------------------
@@ -253,6 +300,7 @@ func get_attribute_state(kind: AttributeState.Kind) -> AttributeState:
 func increase_attribute(kind: AttributeState.Kind, percent: float) -> AttributeState:
 	var state := _get_or_create_attribute_state(kind)
 	state.increase(percent)
+	attribute_state_changed.emit(state)
 	return state
 
 
@@ -260,6 +308,7 @@ func increase_attribute(kind: AttributeState.Kind, percent: float) -> AttributeS
 func decrease_attribute(kind: AttributeState.Kind, percent: float) -> AttributeState:
 	var state := _get_or_create_attribute_state(kind)
 	state.decrease(percent)
+	attribute_state_changed.emit(state)
 	return state
 
 

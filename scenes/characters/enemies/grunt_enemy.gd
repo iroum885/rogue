@@ -76,9 +76,13 @@ func _physics_process(delta: float) -> void:
 	# A stunned or knocked down character does not act; the state module owns
 	# that decision, the AI only reads it.
 	if state_component.get_behavior_kind() in [
-		BehaviorState.Kind.HIT, BehaviorState.Kind.KNOCKDOWN, BehaviorState.Kind.LAUNCH
+		BehaviorState.Kind.HIT,
+		BehaviorState.Kind.KNOCKBACK,
+		BehaviorState.Kind.KNOCKDOWN,
+		BehaviorState.Kind.LAUNCH,
 	]:
 		velocity.x = move_toward(velocity.x, 0.0, 900.0 * delta)
+		_apply_knockback(delta)
 		move_and_slide()
 		return
 
@@ -121,6 +125,18 @@ func _apply_gravity(delta: float) -> void:
 		velocity.y = 0.0
 
 
+## Adds the pending knockback of this character to its own movement. The
+## knockback component decays on its own, so the character only has to read
+## the current velocity.
+func _apply_knockback(_delta: float) -> void:
+	var knockback := hit_component.get_knockback_velocity()
+	if knockback == Vector2.ZERO:
+		return
+	velocity.x = knockback.x
+	if knockback.y < 0.0 and is_on_floor():
+		velocity.y = knockback.y
+
+
 func _update_flash(delta: float) -> void:
 	if _flash_remaining <= 0.0:
 		return
@@ -146,7 +162,10 @@ func _on_behavior_changed(_previous: BehaviorState, current: BehaviorState) -> v
 	# Being hit cancels the telegraph; the attack machine already tore itself
 	# down, so nothing else needs to be reset here.
 	if current.kind in [
-		BehaviorState.Kind.HIT, BehaviorState.Kind.KNOCKDOWN, BehaviorState.Kind.LAUNCH
+		BehaviorState.Kind.HIT,
+		BehaviorState.Kind.KNOCKBACK,
+		BehaviorState.Kind.KNOCKDOWN,
+		BehaviorState.Kind.LAUNCH,
 	]:
 		attack_warning.visible = false
 

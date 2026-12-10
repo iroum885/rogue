@@ -11,6 +11,11 @@ extends RefCounted
 ## READY (准备) shares the IDLE tier. The attack state machine writes it while
 ## an attack is in wind-up or recovery, so those phases can be displaced by any
 ## normal behaviour request while the attack owns the body.
+##
+## KNOCKBACK (击退) is the fourth tier-5 state: the character is pushed away
+## without falling over. It shares the tier with 倒地 and 击飞 but stays a
+## separate state, because "pushed back" and "lying on the floor" must remain
+## independently queryable.
 
 enum Kind {
 	IDLE, ## 待机
@@ -21,9 +26,10 @@ enum Kind {
 	KNOCKDOWN, ## 倒地
 	LAUNCH, ## 击飞
 	READY, ## 准备
+	KNOCKBACK, ## 击退
 }
 
-## Higher value wins. 倒地 and 击飞 sit on the same tier on purpose.
+## Higher value wins. 倒地, 击飞 and 击退 sit on the same tier on purpose.
 ## 准备 (READY) shares the 待机 tier so an attack in wind-up or recovery can
 ## still be displaced by any normal behaviour request.
 const PRIORITY_BY_KIND: Dictionary = {
@@ -35,12 +41,16 @@ const PRIORITY_BY_KIND: Dictionary = {
 	Kind.HIT: 4,
 	Kind.KNOCKDOWN: 5,
 	Kind.LAUNCH: 5,
+	Kind.KNOCKBACK: 5,
 }
 
 var kind: Kind = Kind.IDLE
 ## Seconds the state stays active. Zero or less means it never times out.
 var duration: float = 0.0
 var elapsed: float = 0.0
+## State this one falls into when its timer expires. IDLE means the owner falls
+## back to its default behaviour.
+var next_kind: Kind = Kind.IDLE
 
 
 static func priority_of(state_kind: Kind) -> int:

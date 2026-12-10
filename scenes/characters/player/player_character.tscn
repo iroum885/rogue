@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://scenes/characters/player/player_character.gd" id="1_player"]
 [ext_resource type="Script" path="res://scripts/input/input_router.gd" id="2_input"]
@@ -10,6 +10,7 @@
 [ext_resource type="Script" path="res://scripts/combat/attack/attack_component.gd" id="8_attack"]
 [ext_resource type="Resource" path="res://data/characters/player.tres" id="9_definition"]
 [ext_resource type="Resource" path="res://data/weapons/iron_sword.tres" id="10_weapon"]
+[ext_resource type="Script" path="res://scripts/combat/weapon/knockback_component.gd" id="11_knockback"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_player"]
 size = Vector2(30, 48)
@@ -64,6 +65,9 @@ post_hit_invulnerability_sec = 0.75
 [node name="HitComponent" type="Node2D" parent="."]
 script = ExtResource("6_hit")
 faction = &"player"
+
+[node name="KnockbackComponent" type="Node2D" parent="."]
+script = ExtResource("11_knockback")
 
 [node name="AttackComponent" type="Node" parent="."]
 script = ExtResource("8_attack")

@@ -22,6 +22,9 @@ enum Kind {
 	HIT_STUN, ## 击中僵直
 	SKILL_COOLDOWN, ## 技能冷却
 	ATTACK_WINDUP_REDUCTION, ## 攻击前摇时间减少
+	KNOCKBACK_DURATION, ## 击退时长
+	LAUNCH_DURATION, ## 击飞时长
+	KNOCKDOWN_DURATION, ## 倒地时长
 }
 
 var kind: Kind = Kind.ATTACK

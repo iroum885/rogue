@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://scenes/characters/enemies/grunt_enemy.gd" id="1_enemy"]
 [ext_resource type="Script" path="res://scripts/combat/state/state_component.gd" id="2_state"]
@@ -9,6 +9,7 @@
 [ext_resource type="Script" path="res://scripts/combat/attack/attack_component.gd" id="7_attack"]
 [ext_resource type="Resource" path="res://data/characters/grunt.tres" id="8_definition"]
 [ext_resource type="Resource" path="res://data/weapons/grunt_claw.tres" id="9_weapon"]
+[ext_resource type="Script" path="res://scripts/combat/weapon/knockback_component.gd" id="10_knockback"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_enemy"]
 size = Vector2(32, 38)
@@ -59,6 +60,9 @@ post_hit_invulnerability_sec = 0.24
 [node name="HitComponent" type="Node2D" parent="."]
 script = ExtResource("5_hit")
 faction = &"enemy"
+
+[node name="KnockbackComponent" type="Node2D" parent="."]
+script = ExtResource("10_knockback")
 
 [node name="AttackComponent" type="Node" parent="."]
 script = ExtResource("7_attack")

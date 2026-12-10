@@ -39,6 +39,8 @@ var _hit_counts: Dictionary = {}
 var _targets_hit: int = 0
 var _max_targets: int = 0
 var _active_info: HitInfo = null
+## The character's own knockback buffer, mounted as a sibling node.
+var _knockback: KnockbackComponent = null
 ## Authoritative open/closed flag. The Area2D itself only exists once the
 ## component is inside the scene tree, so this flag keeps the state machine
 ## testable without spawning physics nodes.
@@ -52,6 +54,8 @@ func _ready() -> void:
 		attributes = _find_sibling(AttributesComponent)
 	if health == null:
 		health = _find_sibling(HealthComponent)
+	if _knockback == null:
+		_knockback = _find_sibling(KnockbackComponent)
 	if hitbox_container == null:
 		hitbox_container = _find_child_by_type(Node2D)
 	if hitbox_container == null:
@@ -118,10 +122,16 @@ func receive_hit(info: HitInfo) -> HitOutcome:
 	# Behaviour interruption follows the state module priority table: the
 	# target decides whether the hit actually displaces its current state.
 	if state_component != null and info.forced_behavior != BehaviorState.Kind.IDLE:
-		var stun := info.hit_stun_sec * snapshot.hit_stun_multiplier
-		stun *= 1.0 - snapshot.stun_resistance
+		# 击退 / 击飞 / 倒地 take their length from the target's own attribute
+		# list, so no duration is passed; 受击 keeps using the move's hit stun.
+		var stun := 0.0
+		if info.forced_behavior == BehaviorState.Kind.HIT:
+			stun = info.hit_stun_sec * snapshot.hit_stun_multiplier
+			stun *= 1.0 - snapshot.stun_resistance
 		var interrupted := state_component.interrupt(info.forced_behavior, stun)
 		outcome.behavior_interrupted = interrupted
+		if interrupted and _is_displacing_state(info.forced_behavior):
+			_apply_knockback(info, snapshot)
 
 	for effect in info.effects:
 		var effect_applied := false
@@ -242,6 +252,45 @@ func _apply_lifesteal(outcome: HitOutcome) -> void:
 	var amount := int(round(float(outcome.final_damage) * _active_info.lifesteal))
 	if amount > 0:
 		health.heal(amount)
+
+
+## Pushes the target back. The impulse arrives in world space, already
+## oriented by the attacker and scaled by the weapon's knockback profile.
+func _apply_knockback(info: HitInfo, snapshot: AttributeSnapshot) -> void:
+	if info.knockback == Vector2.ZERO:
+		return
+	var buffer := _ensure_knockback()
+	if buffer == null:
+		return
+	var resistance := snapshot.knockback_resistance if snapshot != null else 0.0
+	var scaled := info.knockback * (1.0 - clampf(resistance, 0.0, 1.0))
+	buffer.apply(scaled)
+
+
+## Resolves the knockback buffer lazily so a character assembled by a test
+## without ever entering the scene tree still reacts to knockback.
+func _ensure_knockback() -> KnockbackComponent:
+	if _knockback == null:
+		_knockback = _find_sibling(KnockbackComponent)
+	return _knockback
+
+
+## Only the reaction states that push the target move it. 受击 (hit stun)
+## keeps the target in place, so the existing hits do not change their feel.
+func _is_displacing_state(kind: BehaviorState.Kind) -> bool:
+	return kind in [
+		BehaviorState.Kind.KNOCKBACK,
+		BehaviorState.Kind.KNOCKDOWN,
+		BehaviorState.Kind.LAUNCH,
+	]
+
+
+## The pending knockback velocity of this character, in px/s. Character
+## controllers add it on top of their own movement.
+func get_knockback_velocity() -> Vector2:
+	if _knockback == null:
+		return Vector2.ZERO
+	return _knockback.get_velocity()
 
 
 func _create_hitbox() -> Hitbox:

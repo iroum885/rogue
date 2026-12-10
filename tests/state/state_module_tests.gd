@@ -25,6 +25,9 @@ func _initialize() -> void:
 	_test_attribute_state_queries()
 	_test_bleed_ratio()
 	_test_ready_shares_idle_tier()
+	_test_knockback_shares_tier_five()
+	_test_launch_falls_into_knockdown()
+	_test_reaction_durations_scale_with_attributes()
 
 	if _failures == 0:
 		print("state module tests: %d checks passed" % _checks)
@@ -284,3 +287,135 @@ func _test_ready_shares_idle_tier() -> void:
 	component.change(BehaviorState.Kind.READY)
 	_check(component.interrupt(BehaviorState.Kind.MOVE), "READY can be interrupted by MOVE")
 	component.free()
+
+
+func _test_knockback_shares_tier_five() -> void:
+	var component := _make_component()
+
+	# 击退 is a fourth state on the 倒地/击飞 tier: it is pushed back without
+	# falling over, so it must stay independently queryable.
+	_check(
+		BehaviorState.new(BehaviorState.Kind.KNOCKBACK).get_priority()
+		== BehaviorState.new(BehaviorState.Kind.KNOCKDOWN).get_priority(),
+		"KNOCKBACK shares the KNOCKDOWN/LAUNCH priority tier"
+	)
+	_check(
+		BehaviorState.new(BehaviorState.Kind.KNOCKBACK).get_priority()
+		> BehaviorState.new(BehaviorState.Kind.HIT).get_priority(),
+		"KNOCKBACK outranks HIT"
+	)
+
+	component.change(BehaviorState.Kind.HIT)
+	_check(component.interrupt(BehaviorState.Kind.KNOCKBACK), "KNOCKBACK interrupts HIT")
+	_check(component.get_behavior_kind() == BehaviorState.Kind.KNOCKBACK, "behaviour is KNOCKBACK")
+	_check(component.interrupt(BehaviorState.Kind.KNOCKDOWN), "KNOCKDOWN interrupts KNOCKBACK")
+
+	# The duration comes from the character's attribute list, not from the
+	# attack move, so a zero duration still yields a real timer.
+	component.set_behavior_duration(BehaviorState.Kind.KNOCKBACK, 0.3)
+	component.interrupt(BehaviorState.Kind.KNOCKBACK)
+	_check(
+		is_equal_approx(component.get_behavior_state().remaining(), 0.3),
+		"the knockback duration comes from the registered behaviour duration"
+	)
+	component.advance(0.31)
+	_check(
+		component.get_behavior_kind() == BehaviorState.Kind.IDLE,
+		"an expired knockback falls back to the default behaviour"
+	)
+	component.free()
+
+
+func _test_launch_falls_into_knockdown() -> void:
+	var component := _make_component()
+	component.set_behavior_duration(BehaviorState.Kind.LAUNCH, 0.45)
+	component.set_behavior_duration(BehaviorState.Kind.KNOCKDOWN, 0.55)
+
+	_check(component.interrupt(BehaviorState.Kind.LAUNCH), "LAUNCH interrupts IDLE")
+	_component_remaining_is(component, 0.45, "short launch duration")
+
+	# 击飞 does not return straight to 待机: the character lands and lies down.
+	component.advance(0.46)
+	_check(
+		component.get_behavior_kind() == BehaviorState.Kind.KNOCKDOWN,
+		"an expired LAUNCH lands into KNOCKDOWN"
+	)
+	_component_remaining_is(component, 0.55, "short knockdown duration")
+
+	component.advance(0.56)
+	_check(
+		component.get_behavior_kind() == BehaviorState.Kind.IDLE,
+		"an expired KNOCKDOWN returns to the default behaviour"
+	)
+
+	# The chain is built from the duration table, so re-registering a duration
+	# also changes how long the follow-up state lasts.
+	component.set_behavior_duration(BehaviorState.Kind.LAUNCH, 0.2)
+	component.set_behavior_duration(BehaviorState.Kind.KNOCKDOWN, 0.9)
+	component.interrupt(BehaviorState.Kind.LAUNCH)
+	component.advance(0.21)
+	_check(
+		component.get_behavior_kind() == BehaviorState.Kind.KNOCKDOWN,
+		"the launch chain uses the registered durations"
+	)
+	_component_remaining_is(component, 0.9, "registered knockdown duration")
+	component.free()
+
+
+func _component_remaining_is(
+	component: StateComponent, expected: float, label: String
+) -> void:
+	_check(
+		is_equal_approx(component.get_behavior_state().remaining(), expected),
+		"remaining duration is %.2fs (%s)" % [expected, label]
+	)
+
+
+func _test_reaction_durations_scale_with_attributes() -> void:
+	var root := Node2D.new()
+	root.name = "Character"
+
+	var state := StateComponent.new()
+	state.name = "StateComponent"
+	state.auto_advance = false
+	root.add_child(state)
+
+	var definition := CharacterDefinition.new()
+	definition.id = &"character.test"
+	definition.faction = &"player"
+	definition.base_knockback_sec = 0.45
+	definition.base_launch_sec = 0.45
+	definition.base_knockdown_sec = 0.55
+
+	var attributes := AttributesComponent.new()
+	attributes.name = "AttributesComponent"
+	attributes.definition = definition
+	attributes.state_component = state
+	root.add_child(attributes)
+
+	attributes.setup(definition, state)
+	_check(
+		is_equal_approx(state.get_behavior_duration(BehaviorState.Kind.KNOCKBACK), 0.45),
+		"the knockback duration comes from the character definition"
+	)
+
+	# The percentage attribute scales the duration.
+	state.increase_attribute(AttributeState.Kind.KNOCKBACK_DURATION, 0.5)
+	_check(
+		is_equal_approx(state.get_behavior_duration(BehaviorState.Kind.KNOCKBACK), 0.675),
+		"the knockback duration attribute scales the duration"
+	)
+	state.decrease_attribute(AttributeState.Kind.KNOCKBACK_DURATION, 0.5)
+	_check(
+		is_equal_approx(state.get_behavior_duration(BehaviorState.Kind.KNOCKBACK), 0.45),
+		"removing the attribute restores the base duration"
+	)
+
+	# Equipment modifiers count towards the same duration.
+	attributes.add_modifier(&"equipment.test", AttributeState.Kind.KNOCKBACK_DURATION, 1.0)
+	_check(
+		is_equal_approx(state.get_behavior_duration(BehaviorState.Kind.KNOCKBACK), 0.9),
+		"an equipment modifier scales the reaction duration as well"
+	)
+
+	root.free()

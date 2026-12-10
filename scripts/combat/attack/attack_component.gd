@@ -43,6 +43,10 @@ enum Phase {
 @export var require_hit_confirm: bool = false
 
 @export var weapon: WeaponDefinition
+## Optional weapon instance. When it carries a definition it takes over from
+## `weapon`, because the instance is the half of a weapon that exists at
+## runtime: the visuals and the components such as the knockback profile.
+@export var weapon_instance: WeaponInstance
 @export var state_component: StateComponent
 @export var hit_component: HitComponent
 @export var attributes: AttributesComponent
@@ -132,7 +136,8 @@ func request_attack(facing: float = 1.0) -> bool:
 
 
 func can_start() -> bool:
-	if weapon == null or weapon.get_move_count() == 0:
+	var definition := get_weapon_definition()
+	if definition == null or definition.get_move_count() == 0:
 		return false
 	if health != null and health.is_dead():
 		return false
@@ -193,7 +198,7 @@ func _windup_duration() -> float:
 
 
 func _begin_segment(index: int) -> void:
-	var move := weapon.get_move(index)
+	var move := get_weapon_definition().get_move(index)
 	if move == null:
 		_finish()
 		return
@@ -268,7 +273,7 @@ func _try_consume_buffer() -> void:
 		return
 	if require_hit_confirm and not _segment_hit:
 		return
-	var next_index := weapon.get_next_index(current_index)
+	var next_index := get_weapon_definition().get_next_index(current_index)
 	if next_index < 0:
 		return
 	_buffered = false
@@ -354,9 +359,16 @@ func _on_hit_landed(outcome: HitOutcome) -> void:
 # --- Helpers --------------------------------------------------------------
 
 func _current_move() -> AttackMoveDefinition:
-	if weapon == null:
-		return null
-	return weapon.get_move(current_index)
+	return get_weapon_definition().get_move(current_index)
+
+
+## The definition of the weapon this component runs. A weapon instance wins
+## over the plain definition, because the instance carries the runtime half of
+## a weapon.
+func get_weapon_definition() -> WeaponDefinition:
+	if weapon_instance != null and weapon_instance.definition != null:
+		return weapon_instance.definition
+	return weapon
 
 
 func _write_behavior(kind: BehaviorState.Kind) -> void:
@@ -383,6 +395,16 @@ func _build_hit_info(move: AttackMoveDefinition) -> HitInfo:
 	)
 	if attributes != null:
 		info.crit_multiplier = attributes.get_crit_damage()
+	# How hard this weapon pushes is weapon data, so the impulse is scaled by
+	# the weapon instance instead of by the attacker's attributes.
+	if weapon_instance != null:
+		var knockback := weapon_instance.get_knockback_component()
+		if knockback != null:
+			info.knockback = knockback.scale_impulse(info.knockback)
+	# The move declares the impulse in the attacker's local space, where a
+	# positive x means "away from the attacker". The receiver cannot know the
+	# attacker's facing, so it is resolved here into world space.
+	info.knockback.x *= signf(_facing) if not is_zero_approx(_facing) else 1.0
 	return info
 
 

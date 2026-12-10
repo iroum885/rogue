@@ -27,17 +27,22 @@ signal attributes_changed
 var _modifiers: Dictionary = {}
 ## source_id -> {stat name: flat value}
 var _flat_modifiers: Dictionary = {}
+var _state_connected: bool = false
 
 
 func _ready() -> void:
 	if state_component == null:
 		state_component = _find_state_component()
+	_connect_state_component()
+	_push_behavior_durations()
 
 
 func setup(new_definition: CharacterDefinition, new_state_component: StateComponent = null) -> void:
 	definition = new_definition
 	if new_state_component != null:
 		state_component = new_state_component
+	_connect_state_component()
+	_push_behavior_durations()
 	attributes_changed.emit()
 
 
@@ -48,7 +53,7 @@ func add_modifier(source_id: StringName, kind: AttributeState.Kind, percent: flo
 	var entry: Dictionary = _modifiers.get(source_id, {})
 	entry[kind] = percent
 	_modifiers[source_id] = entry
-	attributes_changed.emit()
+	_notify_changed()
 
 
 ## Registers a flat bonus, for example +2 max health from an item.
@@ -56,21 +61,21 @@ func add_flat_modifier(source_id: StringName, stat: StringName, value: float) ->
 	var entry: Dictionary = _flat_modifiers.get(source_id, {})
 	entry[stat] = value
 	_flat_modifiers[source_id] = entry
-	attributes_changed.emit()
+	_notify_changed()
 
 
 ## Removes every modifier registered by a source.
 func remove_modifiers(source_id: StringName) -> void:
 	_modifiers.erase(source_id)
 	_flat_modifiers.erase(source_id)
-	attributes_changed.emit()
+	_notify_changed()
 
 
 ## Removes every registered modifier.
 func clear_modifiers() -> void:
 	_modifiers.clear()
 	_flat_modifiers.clear()
-	attributes_changed.emit()
+	_notify_changed()
 
 
 func has_modifiers() -> bool:
@@ -177,6 +182,33 @@ func get_hit_stun_multiplier() -> float:
 	return get_multiplier(AttributeState.Kind.HIT_STUN)
 
 
+## Base seconds of the 击退 (knockback) behaviour state, scaled by the
+## 击退时长 percentage attribute.
+func get_knockback_duration() -> float:
+	var base := 0.45
+	if definition != null:
+		base = definition.base_knockback_sec
+	return maxf(base * get_multiplier(AttributeState.Kind.KNOCKBACK_DURATION), 0.0)
+
+
+## Base seconds of the 击飞 (launch) behaviour state, scaled by the
+## 击飞时长 percentage attribute.
+func get_launch_duration() -> float:
+	var base := 0.45
+	if definition != null:
+		base = definition.base_launch_sec
+	return maxf(base * get_multiplier(AttributeState.Kind.LAUNCH_DURATION), 0.0)
+
+
+## Base seconds of the 倒地 (knockdown) behaviour state, scaled by the
+## 倒地时长 percentage attribute.
+func get_knockdown_duration() -> float:
+	var base := 0.55
+	if definition != null:
+		base = definition.base_knockdown_sec
+	return maxf(base * get_multiplier(AttributeState.Kind.KNOCKDOWN_DURATION), 0.0)
+
+
 func get_lifesteal() -> float:
 	return get_percent(AttributeState.Kind.LIFESTEAL)
 
@@ -252,6 +284,9 @@ func snapshot(health: HealthComponent = null) -> AttributeSnapshot:
 	snap.lifesteal = get_lifesteal()
 	snap.knockback_resistance = get_knockback_resistance()
 	snap.stun_resistance = get_stun_resistance()
+	snap.knockback_duration = get_knockback_duration()
+	snap.launch_duration = get_launch_duration()
+	snap.knockdown_duration = get_knockdown_duration()
 
 	for source_id in _modifiers:
 		var entry: Dictionary = _modifiers[source_id]
@@ -272,3 +307,42 @@ func _find_state_component() -> StateComponent:
 		if child is StateComponent:
 			return child
 	return null
+
+
+## Registers the attribute state changes that change how long the reaction
+## states last, so the state module always holds the current durations.
+func _connect_state_component() -> void:
+	if state_component == null or _state_connected:
+		return
+	_state_connected = true
+	state_component.attribute_state_added.connect(_on_attribute_state_changed)
+	state_component.attribute_state_removed.connect(_on_attribute_state_changed)
+	state_component.attribute_state_changed.connect(_on_attribute_state_changed)
+
+
+func _on_attribute_state_changed(_state: AttributeState) -> void:
+	_push_behavior_durations()
+
+
+## Publishes the reaction durations to the state module. They belong to the
+## character's own attribute list, so the state module reads them from here
+## instead of taking them from the attack move.
+func _push_behavior_durations() -> void:
+	if state_component == null:
+		return
+	state_component.set_behavior_duration(
+		BehaviorState.Kind.KNOCKBACK, get_knockback_duration()
+	)
+	state_component.set_behavior_duration(
+		BehaviorState.Kind.LAUNCH, get_launch_duration()
+	)
+	state_component.set_behavior_duration(
+		BehaviorState.Kind.KNOCKDOWN, get_knockdown_duration()
+	)
+
+
+## Announces a change of the attribute list and republishes the durations
+## that are derived from it.
+func _notify_changed() -> void:
+	_push_behavior_durations()
+	attributes_changed.emit()

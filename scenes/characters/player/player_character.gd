@@ -101,6 +101,14 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.x = _dash_direction * DASH_SPEED
 
+	# A knockback in flight overrides the walk speed, so a pushed character
+	# keeps sliding instead of stopping dead on the frame it is hit.
+	var knockback := hit_component.get_knockback_velocity()
+	if knockback != Vector2.ZERO:
+		velocity.x = knockback.x
+		if knockback.y < 0.0 and is_on_floor():
+			velocity.y = knockback.y
+
 	if not movement_locked and input_router.is_action_just_pressed(JUMP_ACTION) and _jumps_used < MAX_JUMPS:
 		velocity.y = attributes.get_jump_velocity()
 		if _jumps_used > 0:
@@ -129,7 +137,8 @@ func _update_behavior_state(move_axis: float) -> void:
 		return
 	var kind := state_component.get_behavior_kind()
 	match kind:
-		BehaviorState.Kind.HIT, BehaviorState.Kind.KNOCKDOWN, BehaviorState.Kind.LAUNCH, BehaviorState.Kind.ATTACK:
+		BehaviorState.Kind.HIT, BehaviorState.Kind.KNOCKBACK, BehaviorState.Kind.KNOCKDOWN, \
+		BehaviorState.Kind.LAUNCH, BehaviorState.Kind.ATTACK:
 			# Somebody with higher priority owns the body; do not fight it.
 			return
 	if not is_on_floor():

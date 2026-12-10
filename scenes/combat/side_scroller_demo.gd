@@ -239,6 +239,7 @@ func _behavior_name(kind: BehaviorState.Kind) -> String:
 		BehaviorState.Kind.HIT: return "HIT"
 		BehaviorState.Kind.KNOCKDOWN: return "KNOCKDOWN"
 		BehaviorState.Kind.LAUNCH: return "LAUNCH"
+		BehaviorState.Kind.KNOCKBACK: return "KNOCKBACK"
 	return "UNKNOWN"
 
 

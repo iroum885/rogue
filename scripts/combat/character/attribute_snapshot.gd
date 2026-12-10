@@ -46,6 +46,12 @@ var jump_multiplier: float = 1.0
 var lifesteal: float = 0.0
 var knockback_resistance: float = 0.0
 var stun_resistance: float = 0.0
+## Seconds the 击退 (knockback) behaviour state lasts for this character.
+var knockback_duration: float = 0.0
+## Seconds the 击飞 (launch) behaviour state lasts for this character.
+var launch_duration: float = 0.0
+## Seconds the 倒地 (knockdown) behaviour state lasts for this character.
+var knockdown_duration: float = 0.0
 
 # --- 装备与词条 -----------------------------------------------------------
 
@@ -93,6 +99,9 @@ func to_dictionary() -> Dictionary:
 		"lifesteal": lifesteal,
 		"knockback_resistance": knockback_resistance,
 		"stun_resistance": stun_resistance,
+		"knockback_duration": knockback_duration,
+		"launch_duration": launch_duration,
+		"knockdown_duration": knockdown_duration,
 		"modifiers": modifiers.duplicate(true),
 		"tags": tags.duplicate(),
 		"immunities": immunities.duplicate(),

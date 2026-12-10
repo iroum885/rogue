@@ -29,11 +29,13 @@ Character (CharacterBody2D)
 │   ├─ Hurtbox (Area2D)                 层：hurtbox，被动接收
 │   └─ HitboxContainer (Node2D)         层：attack_hitbox，由攻击按需创建/启用
 ├─ AttackComponent                      攻击状态机执行器
-└─ WeaponHolder
-    └─ WeaponInstance                   当前武器：定义 + 外形节点 + 特殊技能
+├─ KnockbackComponent                   击退缓冲：被推时的位移与衰减
+└─ WeaponInstance                       当前武器的运行时形态：定义 + 外形 + 击退配置
 ```
 
-依赖方向：`AttackComponent` → `WeaponDefinition`/`AttackMoveDefinition`（数据）；`AttackComponent` → `HitComponent`（开攻击框）；`HitComponent` → `AttributesComponent`/`StateComponent`/`HealthComponent`（结算受击）。`StateComponent` 不反向依赖任何战斗组件。
+依赖方向：`AttackComponent` → `WeaponDefinition`/`AttackMoveDefinition`（数据）；`AttackComponent` → `WeaponInstance` → `WeaponDefinition`（实例存在时以实例的定义为准）；`AttackComponent` → `HitComponent`（开攻击框）；`HitComponent` → `AttributesComponent`/`StateComponent`/`HealthComponent`（结算受击）。`StateComponent` 不反向依赖任何战斗组件。
+
+> `WeaponInstance` 是武器的运行时形态：`WeaponDefinition` 是静态数据，装不进节点；武器外形与击退配置需要节点，所以放在实例里。`AttackComponent.weapon`（纯定义）与 `AttackComponent.weapon_instance`（实例）二选一，实例优先。武器槽与「拾取即替换、丢武器回到空手固有招式」的规则属于拾取系统，另开任务实现。
 
 ## 3. 击中组件规格
 
@@ -121,6 +123,7 @@ Character (CharacterBody2D)
 | `move_speed` / `jump_multiplier` | 点/倍率 | 基准 × 移速%/跳跃高度% |
 | `lifesteal` | 比例 | 吸血% |
 | `knockback_resistance` / `stun_resistance` | 比例 | 新增，默认 0；用于重甲敌人与 Boss |
+| `knockback_duration` / `launch_duration` / `knockdown_duration` | 秒 | 该角色的击退 / 击飞 / 倒地状态时长（基准 × 百分比属性），由属性列表给出 |
 
 **D. 装备与词条修饰汇总**
 
@@ -179,6 +182,8 @@ var hit_stop_sec: float
 4. 伤害：`(base_damage × damage_multiplier × 攻击方 attack_power 系数) × (1 - 目标 damage_reduction)`；公式系数**待定**，先用可调常量。
 5. 扣血；按 `lifesteal` 回给攻击方。
 6. 行为打断：`forced_behavior` 非零且目标非免打断 → `interrupt(forced_behavior, hit_stun_sec × 快照 hit_stun_multiplier)`。
+   - 只有 `受击` 使用招式给的僵直时长；`击退`/`击飞`/`倒地` 的时长由目标自身的属性列表给出（见 `STATE_MODULE.md`）。
+   - 打断成功且目标进入 `击退`/`击飞`/`倒地` 时，再按 `HitInfo.knockback × (1 - 目标击退抗性)` 写入目标的 `KnockbackComponent` 缓冲。`受击` 不位移。
 7. 技能状态施加：逐条调用目标 `StateComponent.apply_skill()`，`圣洁` 拒绝时记录 `applied = false`。
 8. 命中反馈：`hit_stop_sec`、屏震、音效、飘字由调用方（或统一 `CombatFeedback`）按结果播放。
 9. 产出 `HitOutcome`。
@@ -286,6 +291,20 @@ IDLE ──start()──▶ WINDUP(change READY) ──时间到──▶ ACTIVE
 | `handedness` / `damage_type` / `tags` | — | 供构筑与抗性系统使用 |
 | `rarity` / `weight` | — | 局内掉落权重，**待定** |
 
+### 6.1.1 `WeaponInstance`（`scenes/weapons/*.tscn`）
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `definition` | WeaponDefinition | 该实例代表的武器定义；招式与基础数值都来自它 |
+| `visual_scene` | PackedScene | 可选外形节点，作为实例的子节点实例化 |
+| `KnockbackComponent` | 子节点 | 武器的击退配置：`multiplier` 缩放冲量、`minimum_impulse` 保底冲量 |
+
+- 武器的击退力度属于**武器数据**：招式只声明基础冲量，实际冲量由实例上的 `KnockbackComponent` 缩放。
+- 冲量方向在攻击方结算：招式里的冲量写在攻击者本地空间（x 正方向为攻击者朝向），`AttackComponent` 按自身朝向翻转为世界空间后再交给受击方。受击方不知道攻击者朝哪边。
+- 冲量写入受击方的 `KnockbackComponent` 缓冲并按帧衰减；角色控制器读取该缓冲叠加到自身速度上。控制器每帧重写速度，没有缓冲的话位移会在下一帧被抹掉。
+- 角色自身的 `KnockbackComponent` 与武器实例上的同名组件是同一类的两个用法：角色侧是被推的缓冲，武器侧是推人的配置。
+- `AttackComponent.weapon`（纯定义）与 `AttackComponent.weapon_instance`（实例）二选一，实例优先；现有场景仍只挂定义。
+
 ### 6.2 `AttackMoveDefinition`（一个攻击状态机）
 
 | 字段 | 单位 | 说明 |
@@ -297,9 +316,9 @@ IDLE ──start()──▶ WINDUP(change READY) ──时间到──▶ ACTIVE
 | `max_targets` | 个 | 0 = 不限 |
 | `hit_interval_sec` | 秒 | 0 = 单段；>0 为多段间隔 |
 | `damage_multiplier` | 倍率 | 相对武器 `base_damage` |
-| `hit_stun_sec` | 秒 | 命中僵直基础时长，最终受目标僵直倍率影响 |
-| `knockback` | Vector2 | 击退向量，受目标击退抗性影响 |
-| `forced_behavior` | 枚举 | 命中后强制 HIT / KNOCKDOWN / LAUNCH |
+| `hit_stun_sec` | 秒 | 受击僵直基础时长，最终受目标僵直倍率影响；只对 `forced_behavior = HIT` 生效 |
+| `knockback` | Vector2 | 击退向量（攻击者本地空间，x 正方向为攻击者朝向），受目标击退抗性与武器击退配置影响 |
+| `forced_behavior` | 枚举 | 命中后强制 HIT / KNOCKBACK / KNOCKDOWN / LAUNCH |
 | `effects` | Array[HitEffect] | 施加的技能状态（流血、污垢…） |
 | `hit_stop_sec` / `shake_strength` | 秒 / 强度 | 反馈强度，从代码常量迁到数据 |
 | `motion` | Vector2 | 招式期间的位移（冲刺攻击、击退自身） |
@@ -325,7 +344,7 @@ IDLE ──start()──▶ WINDUP(change READY) ──时间到──▶ ACTIVE
 | `AttackComponent` | 攻击状态机执行器 | 按武器招式列表推进 |
 
 - 玩家与敌人**共用**上述组件；差异只体现在 `CharacterDefinition`（数值）、`WeaponDefinition`（招式）、AI 控制器。
-- `CharacterDefinition` 包含：`max_health`、`attack_power`、`defense`、`crit_chance/damage`、`move_speed`、`jump_height`、`knockback_resistance`、`tags`。
+- `CharacterDefinition` 包含：`max_health`、`attack_power`、`defense`、`crit_chance/damage`、`move_speed`、`jump_height`、`knockback_resistance`、`stun_resistance`、`base_knockback_sec`、`base_launch_sec`、`base_knockdown_sec`、`tags`。
 
 ## 8. 实现状态与迁移
 
@@ -337,6 +356,7 @@ IDLE ──start()──▶ WINDUP(change READY) ──时间到──▶ ACTIVE
 | M2 | 敌人改用同一套组件与招式数据，删除三段硬编码与距离判定；场景脚本只保留波次/暂停/HUD | 已完成 | 场景集成测试：双方互殴经 Area2D 真实检测路径 |
 | M3 | 多招式连段 + 输入缓冲 + 属性快照接入伤害公式 + 前摇/僵直属性生效 | 已完成（手感待人工验证） | 连段无头测试 + 场景可运行 |
 | M4 | 第二把武器（不同外形/攻击方式）验证数据化扩展 | 部分完成：现有「铁剑」三段与「爪击」单段，外形仍为几何占位 | 两种招式数据均可加载并驱动 |
+| M5 | 击退管线：新增「击退」行为状态、击退/击飞/倒地时长属性、武器实例节点与击退组件 | 已完成 | 无头测试：击退状态、时长缩放、击退位移与衰减 |
 
 ### 实现映射
 
@@ -353,6 +373,7 @@ IDLE ──start()──▶ WINDUP(change READY) ──时间到──▶ ACTIVE
 | 碰撞层常量 | `scripts/combat/hit/combat_layers.gd`、`project.godot` 的 `layer_names` |
 | 攻击状态机执行器 | `scripts/combat/attack/attack_component.gd` |
 | 招式与武器数据 | `scripts/combat/attack/attack_move_definition.gd`、`weapon_definition.gd`、`data/weapons/**` |
+| 武器实例与击退组件 | `scripts/combat/weapon/weapon_instance.gd`、`knockback_component.gd`、`scenes/weapons/**` |
 | 无头测试 | `tests/combat/combat_tests.gd`、`tests/combat/scene_combat_tests.gd` |
 
 ### 实现约定（与上文设计的差异）
@@ -360,7 +381,7 @@ IDLE ──start()──▶ WINDUP(change READY) ──时间到──▶ ACTIVE
 1. **攻击框偏移按「前方为正」编写**，命中时再乘以朝向。数据里写负偏移会与朝向相乘变成反方向。
 2. **待机无法打断移动**：`IDLE` 优先级 0 低于 `MOVE` 1，`interrupt(IDLE)` 必然失败。因此角色回到待机必须用 `change(IDLE)`，并且只能在自身拥有 `MOVE`/`JUMP` 状态时执行——高优先级状态（受击、倒地、攻击）必须先被排除。
 3. **角色移动只使用 `interrupt()`**：`移动`/`跳跃` 优先级高于 `准备`，因此可以用打断语义表达；只有回到待机是例外（见上一条）。
-4. **`forced_behavior` 等枚举字段在 `.tres` 中按整数序列化**，编辑数据文件时必须对照 `BehaviorState.Kind` 的实际取值（`HIT = 4`），写错会静默改变受击行为。数据文件默认不写该字段，继承脚本默认值。
+4. **`forced_behavior` 等枚举字段在 `.tres` 中按整数序列化**，编辑数据文件时必须对照 `BehaviorState.Kind` 的实际取值（`HIT = 4`，`KNOCKBACK = 8`），写错会静默改变受击行为。数据文件默认不写该字段，继承脚本默认值。
 5. **攻击组件的信号连接是惰性的**：`_ready()` 与 `start()` 都会调用 `_ensure_connections()`，因此组件即使没有进入场景树也能被测试驱动。
 
 ## 9. 测试计划
@@ -390,6 +411,8 @@ godot --headless --path . --script res://tests/combat/scene_combat_tests.gd
 - [x] 攻击框在所有退出路径都被关闭。
 - [x] 吸血按造成伤害的百分比回血给攻击方。
 - [x] 场景集成：真实 Area2D 检测路径下双方互殴命中、掉血并进入受击状态。
+- [x] 击退位移：击退/击飞/倒地写入目标缓冲，受击不位移；缓冲随时间衰减并停止。
+- [x] 武器击退配置按倍率缩放冲量，并有保底冲量。
 
 未覆盖（需人工验证）：连段手感、多段攻击的实际节奏、命中停顿的观感、闪避与攻击的交互。
 
@@ -405,6 +428,7 @@ godot --headless --path . --script res://tests/combat/scene_combat_tests.gd
 | 6 | 韧性/poise 是否引入，与`霸体`的关系 | **暂缓**，先用技能状态 `霸体` 表达；快照中预留 `poise` 字段 |
 | 7 | 连段是否需要命中确认（`require_hit_confirm`） | **已确认默认关闭**，重武器可按招式开启 |
 | 8 | 武器切换/双持规则、特殊技能的触发输入 | **待定**，另行设计 |
+| 9 | 「击退」的实现方式 | **已确认**：新增行为状态（与倒地/击飞同档）；击退冲量由武器实例上的击退组件缩放，位移由受击方的击退缓冲承载 |
 
 ## 11. 风险
 
@@ -419,3 +443,4 @@ godot --headless --path . --script res://tests/combat/scene_combat_tests.gd
 
 - 初版提案：依据 2026-12-10 需求（击中组件、属性列表、攻击状态机三段、武器招式列表、角色属性与输入组件）编写；属性列表范围按负责人选择「状态属性 + 战斗属性 + 装备修饰」，命中判定采用 Area2D 攻击框/受击框 + 信号，打断仲裁采用完整优先级表，连段采用后摇切换 + 输入缓冲。
 - 2026-12-10：负责人确认方案，实现 M1–M3；新增「准备」行为状态、统一伤害入口、命中属性快照、多段连段与数据化武器；玩家与敌人改用同一套组件。
+- 2026-12-10：新增「击退」行为状态与击退位移管线、击退/击飞/倒地时长属性、武器实例节点与击退组件。
