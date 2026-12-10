@@ -6,3 +6,4 @@ export_presets.cfg
 *.bak
 .DS_Store
 Thumbs.db
+.plugintree/
