@@ -218,9 +218,9 @@ var hit_stop_sec: float
 
 | 阶段 | 行为状态 | 写接口 | 命中框 | 角色可移动 |
 |---|---|---|---|---|
-| 前摇 `WINDUP` | `READY`（准备，优先级 0） | `change(READY)` | 关 | 视 `movement_policy` |
-| 生效 `ACTIVE` | `ATTACK`（攻击，优先级 3） | `change(ATTACK)` | 开 | 否（移动/跳跃被优先级拒绝） |
-| 后摇 `RECOVERY` | `READY`（准备，优先级 0） | `change(READY)` | 关 | 视 `movement_policy` |
+| 前摇 `WINDUP` | `READY`（准备，优先级 0） | `change(READY)` | 关 | `LOCK` 独占身体；`CANCEL` 交还角色，新的移动意图会取消攻击 |
+| 生效 `ACTIVE` | `ATTACK`（攻击，优先级 3） | `change(ATTACK)` | 开 | 否（身体始终归攻击，移动/跳跃被优先级拒绝） |
+| 后摇 `RECOVERY` | `READY`（准备，优先级 0） | `change(READY)` | 关 | `LOCK` 独占身体；`CANCEL` 交还角色，新的移动意图会取消攻击 |
 | 退出 | `IDLE`（待机） | `change(IDLE)` | 关 | 是 |
 
 - **必须用 `change()`**，不能用 `interrupt()`：`change()` 无视优先级，才能在 `ATTACK(3) ↔ READY(0)` 间自由上下切换。
@@ -233,8 +233,8 @@ var hit_stop_sec: float
 
 | 写入方 | 允许写入 | 规则 |
 |---|---|---|
-| `AttackComponent` | `READY` / `ATTACK` / 退出时 `IDLE` | 使用 `change()`；仅在 `movement_policy == LOCK` 时独占 |
-| 角色移动/跳跃逻辑 | `MOVE` / `JUMP` | 使用 `interrupt()`；攻击锁定移动期间**不发起请求** |
+| `AttackComponent` | `READY` / `ATTACK` / 退出时 `IDLE` | 使用 `change()`；`LOCK` 全程独占，`CANCEL` 只在生效期独占 |
+| 角色移动/跳跃逻辑 | `MOVE` / `JUMP` | 使用 `interrupt()`；身体被独占期间**不发起请求**；`CANCEL` 的前摇/后摇里，**新的**移动意图才会发起请求并打断攻击 |
 | 受击/死亡逻辑 | `HIT` / `KNOCKDOWN` / `LAUNCH` | 使用 `interrupt()`；受击方 `HitComponent` 统一发起 |
 | 待机 | `IDLE` | 默认回落的**唯一**来源；不允许逐帧主动写 `IDLE` |
 
@@ -268,10 +268,19 @@ var hit_stop_sec: float
 
 | 取值 | 行为 | 适用 |
 |---|---|---|
-| `LOCK`（建议默认） | 攻击期间角色控制器**不发起** `MOVE`/`JUMP` 请求，攻击方接管 `velocity` | 轻攻击、站桩连段 |
-| `CANCEL` | 照常发起移动请求，`MOVE` 打断准备 → 攻击退出 | 冲刺攻击、可风筝的重攻击 |
+| `LOCK` | 攻击全程角色控制器**不发起** `MOVE`/`JUMP` 请求，攻击方接管 `velocity` | 站桩连段 |
+| `CANCEL` | 前摇/后摇照常发起移动请求，**新的**移动意图让 `MOVE` 打断准备 → 攻击退出；生效期身体仍归攻击 | 可取消的重攻击、冲刺攻击 |
 
-两种取值都**不违反**优先级表：`LOCK` 只是不产生移动意图，仲裁规则未变；`CANCEL` 完全按优先级表执行。字面需求对应的就是 `CANCEL`，但仅用 `CANCEL` 会导致「边走边打」不可用，故建议默认 `LOCK` 并允许逐招式覆盖。
+两种取值都**不违反**优先级表：`LOCK` 只是不产生移动意图，仲裁规则未变；`CANCEL` 完全按优先级表执行。
+
+`CANCEL` 有两条补充规则，否则「边走边打」会不可用：
+
+1. **必须是新的移动意图**：角色控制器只在移动意图的**上升沿**发起 `MOVE` 请求。已经按住的方向键不算新意图，否则玩家按住方向键攻击时，攻击会在启动当帧就被取消，一次也打不出来。
+2. **攻击启动当帧豁免**：攻击键与方向键同一帧按下时，攻击优先，放过这一帧的移动请求。
+
+生效期（`ACTIVE`）无论哪种策略都独占身体：身体归攻击时命中框与角色不会漂开，而且 `ATTACK`(3) 本来就压过 `MOVE`(1)，移动请求会被优先级拒绝。
+
+**当前取值**：全部招式（双拳 3 段、铁剑 3 段、爪击 1 段）都是 `CANCEL`，写在 `data/weapons/moves/*.tres` 与 `config/weapons.json` 两处，两边必须一致。`LOCK` 保留为可选值，实验室可用 `lab policy lock` 临时切换观察。
 
 ### 5.6 时间推进与可测试性
 
@@ -411,7 +420,7 @@ IDLE ──start()──▶ WINDUP(change READY) ──时间到──▶ ACTIVE
 | 招式与武器数据 | `scripts/combat/attack/attack_move_definition.gd`、`weapon_definition.gd`、`data/weapons/**` |
 | 武器属性的开发期覆盖与热重载 | `scripts/combat/weapon/weapon_config.gd`、`config/weapons.json` |
 | 武器实例与击退组件 | `scripts/combat/weapon/weapon_instance.gd`、`knockback_component.gd`、`scenes/weapons/**` |
-| 无头测试 | `tests/combat/combat_tests.gd`、`tests/combat/scene_combat_tests.gd`、`tests/combat/attack_range_visualizer_tests.gd`、`tests/lab/combat_lab_tests.gd` |
+| 无头测试 | `tests/combat/combat_tests.gd`、`tests/combat/scene_combat_tests.gd`、`tests/combat/attack_range_visualizer_tests.gd`、`tests/combat/movement_cancel_tests.gd`、`tests/lab/combat_lab_tests.gd` |
 
 ### 实现约定（与上文设计的差异）
 
@@ -423,6 +432,7 @@ IDLE ──start()──▶ WINDUP(change READY) ──时间到──▶ ACTIVE
 6. **场景文件里的节点引用不会被引擎解析**：把节点路径写进 `.tscn` 的导出属性后，运行时取到的是 `null`（相对写法与场景根相对写法都试过）。组件之间必须按类型找兄弟节点（`_find_sibling`）或在代码里建立关系，不能依赖场景文件里的节点路径。
 7. **暴击倍率只作用一次**：`HitInfo.get_damage()` 已经乘过 `crit_multiplier`，`receive_hit()` 里不得再乘第二遍，否则 `crit_damage = 1.5` 会变成 2.25 倍。伤害分项（§4.5）里记录的 `crit_multiplier` 就是这一次乘上的值。
 8. **武器属性的开发期覆盖层**：`data/weapons/**/*.tres` 里的 `windup_sec` / `active_sec` / `recovery_sec` / `base_damage` / `hitbox_size` / `knockback` 等是权威默认值；`config/weapons.json` 是开发期的覆盖层，按武器 id 或招式 id 覆盖其中任意字段，改完存盘即热重载（`WeaponConfig` 轮询文件摘要）。覆盖只改内存中的资源实例，不写回 `.tres`；删掉键即恢复数据文件默认值；文件损坏时保留上一次生效的值；未知 id 与不可覆盖字段只告警并跳过。覆盖之所以能立即生效，是因为武器定义是共享资源实例——场景、背包、攻击组件与加载器拿到的是同一个对象。
+9. **移动打断靠「新的移动意图」**：`AttackComponent.is_cancellable()` 告诉控制器当前相位是否可被移动请求顶替，`is_locking_movement()` 决定身体归谁（`LOCK` 全程独占，`CANCEL` 只在生效期独占）。角色控制器用 `_track_move_intent()` 跟踪移动意图的**上升沿**（带迟滞，手柄摇杆停在死区附近不会抖出假边沿），只有上升沿才在可取消相位发起 `MOVE` 请求；攻击启动当帧的移动请求被放过，否则按住方向键攻击时攻击会在出生当帧就被取消。移动意图取自**原始输入**，不受攻击锁身影响，否则锁身会被误读成「玩家松手了」，解锁那一刻就会冒出一个假的边沿。
 
 ## 9. 测试计划
 
@@ -433,6 +443,7 @@ godot --headless --path . --script res://tests/state/state_module_tests.gd
 godot --headless --path . --script res://tests/combat/combat_tests.gd
 godot --headless --path . --script res://tests/combat/scene_combat_tests.gd
 godot --headless --path . --script res://tests/combat/attack_range_visualizer_tests.gd
+godot --headless --path . --script res://tests/combat/movement_cancel_tests.gd
 ```
 
 已覆盖：
@@ -440,6 +451,10 @@ godot --headless --path . --script res://tests/combat/attack_range_visualizer_te
 - [x] 前摇写 `READY`、生效写 `ATTACK`、后摇写 `READY`、结束写 `IDLE`。
 - [x] 生效阶段 `HIT` 打断 → 攻击退出且不覆盖 `HIT`（打断路径不写 `IDLE`）。
 - [x] 前摇 `MOVE`（`CANCEL` 策略）打断 → 攻击退出；`LOCK` 策略下攻击独占身体。
+- [x] 真实控制器路径下，前摇/后摇里**新的**移动意图 → 攻击退出，且移动状态不被覆盖。
+- [x] 生效期的移动请求 → 被优先级拒绝，攻击继续。
+- [x] 攻击启动时已经按住方向键 → 攻击不被当帧取消；再次按下方向键才取消。
+- [x] `CANCEL` 下生效期身体被独占、前摇/后摇身体归玩家；`LOCK` 下身体全程归攻击。
 - [x] 霸体下 `HIT` 打断失败 → 攻击继续走完。
 - [x] 后摇缓冲 → 进入 `next_move_index` 前摇；末段结束 → 退出。
 - [x] 缓冲超时 → 不接续。
@@ -463,7 +478,7 @@ godot --headless --path . --script res://tests/combat/attack_range_visualizer_te
 | # | 决策 | 结论 |
 |---|---|---|
 | 1 | 新增 `BehaviorState.Kind.READY`（核心枚举 + 优先级表变更） | **已确认并实现**；追加在枚举末尾，与待机同档 |
-| 2 | `movement_policy` 默认值 | **已确认**：`LOCK` 为默认，重攻击/冲刺攻击可用 `CANCEL`；纯 `CANCEL` 会使「边走边打」不可用 |
+| 2 | `movement_policy` 默认值 | **已确认（2026-12-10 修订）**：全部招式改为 `CANCEL`；配合「新的移动意图」与「攻击启动当帧豁免」两条规则，「边走边打」仍然可用。`LOCK` 保留为可选值 |
 | 3 | 霸体是否也应使前摇/后摇无法被移动取消 | **已确认**：保持现状（打断一律拒绝），霸体 = 站桩输出 |
 | 4 | 闪避是否纳入行为状态（当前不是） | **待定**：闪避目前由玩家脚本的计时器实现，不写行为状态。若要支持「闪避取消攻击」，需新增 `DASH` 行为状态 |
 | 5 | `防御` 百分比 → 减伤比例的换算曲线 | **暂定原型值**：`承伤倍率 = 1 / (1 + 防御)`，集中在 `AttributesComponent.get_damage_taken_multiplier()`，正式曲线待平衡确认 |
@@ -488,3 +503,4 @@ godot --headless --path . --script res://tests/combat/attack_range_visualizer_te
 - 2026-12-10：新增「击退」行为状态与击退位移管线、击退/击飞/倒地时长属性、武器实例节点与击退组件。
 - 2026-12-10：新增攻击范围可视化组件 `AttackRangeVisualizer`：按招式数据画攻击范围，前摇绿/生效红/后摇橙，角色头顶显示阶段与剩余时间；玩家与敌人的攻击可视统一由该组件驱动，原先各自手写的攻击框/预警绘制逻辑已下线。
 - 2026-12-10：新增伤害分项 `DamageBreakdown`（§4.5），由 `receive_hit()` 就地填入 `HitOutcome`；同时修正暴击倍率被重复施加的问题（实现约定第 7 条）。分项的显示端在战斗实验室，见 `../engineering/TEST_SCENES.md`。
+- 2026-12-10：修复「移动打不断攻击」：角色控制器不再在攻击期间直接返回，而是在可取消相位发起 `MOVE`/`JUMP` 请求；攻击组件新增 `is_cancellable()`，生效期独占身体，`CANCEL` 的前摇/后摇交还身体。全部招式的 `movement_policy` 由 `LOCK` 改为 `CANCEL`（`config/weapons.json` 与 `data/weapons/moves/*.tres` 两处同时改）。新增 `tests/combat/movement_cancel_tests.gd` 走真实控制器路径回归。

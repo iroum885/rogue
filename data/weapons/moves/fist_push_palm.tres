@@ -8,6 +8,7 @@ id = &"move.fist.push_palm"
 windup_sec = 0.20
 active_sec = 0.10
 recovery_sec = 0.28
+movement_policy = 1
 hitbox_offset = Vector2(32, -20)
 hitbox_size = Vector2(50, 58)
 base_damage = 2.0

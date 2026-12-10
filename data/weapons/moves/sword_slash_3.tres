@@ -8,6 +8,7 @@ id = &"move.sword.slash_3"
 windup_sec = 0.24
 active_sec = 0.12
 recovery_sec = 0.34
+movement_policy = 1
 hitbox_offset = Vector2(48, -9)
 hitbox_size = Vector2(74, 56)
 base_damage = 3.6

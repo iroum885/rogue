@@ -30,6 +30,12 @@ const ATTACK_ALT_ACTION: StringName = &"attack_alt"
 const PICKUP_ACTION: StringName = &"pickup"
 ## Quick slot shortcuts, in slot order.
 const USE_ITEM_ACTIONS: Array[StringName] = [&"use_item_1", &"use_item_2", &"use_item_3"]
+## Movement magnitude that counts as "the player is moving".
+const MOVE_THRESHOLD: float = 0.08
+## Magnitude below which the movement intent is released.  It is lower than
+## MOVE_THRESHOLD on purpose: a resting analog stick that wobbles around the
+## limit must not produce a stream of fake "the player started moving" edges.
+const MOVE_INTENT_RELEASE: float = 0.04
 
 @onready var input_router: InputRouter = $InputRouter
 @onready var body_shape: Polygon2D = $BodyShape
@@ -48,6 +54,12 @@ var _jumps_used: int = 0
 var _dash_ready: bool = true
 var _dash_direction: float = 1.0
 var _dead: bool = false
+## True while the player holds a movement direction.
+var _move_intent_active: bool = false
+## True while an attack is running, sampled once per physics frame so the
+## controller can tell "the attack started this frame" from "the attack has
+## been running".
+var _attack_active: bool = false
 
 ## Read-only compatibility accessors for scene level HUD code.
 var current_health: int:
@@ -91,13 +103,25 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector2.ZERO
 		return
 
-	var move_axis := input_router.get_move_vector().x
+	var raw_move_axis := input_router.get_move_vector().x
+	# The intent is tracked from the raw input, before the attack locks the
+	# body.  A lock would otherwise look like "the player stopped moving",
+	# and the unlock would look like a fresh movement request.
+	var move_started := _track_move_intent(raw_move_axis)
+
 	var movement_locked := attack_component.is_locking_movement()
+	var move_axis := raw_move_axis
 	if movement_locked:
 		# The attack owns the body, so no movement intent is issued at all.
 		move_axis = 0.0
 
-	if not movement_locked and absf(move_axis) > 0.08:
+	if attack_component.is_attacking():
+		# The attack committed to a direction when it started, so the body
+		# follows it.  Otherwise the visual would point somewhere else than
+		# the hitbox the attack actually tests with.
+		facing = attack_component.get_facing()
+		body_shape.scale.x = facing
+	elif not movement_locked and absf(move_axis) > MOVE_THRESHOLD:
 		facing = signf(move_axis)
 		body_shape.scale.x = facing
 
@@ -119,7 +143,8 @@ func _physics_process(delta: float) -> void:
 		if knockback.y < 0.0 and is_on_floor():
 			velocity.y = knockback.y
 
-	if not movement_locked and input_router.is_action_just_pressed(JUMP_ACTION) and _jumps_used < MAX_JUMPS:
+	var jump_pressed := input_router.is_action_just_pressed(JUMP_ACTION)
+	if not movement_locked and jump_pressed and _jumps_used < MAX_JUMPS:
 		velocity.y = attributes.get_jump_velocity()
 		if _jumps_used > 0:
 			# The second jump is slightly weaker so double jumping stays a
@@ -135,8 +160,32 @@ func _physics_process(delta: float) -> void:
 		pickup_component.try_pickup()
 	_handle_quick_slot_input()
 
-	_update_behavior_state(move_axis)
+	# Sampled after the attack request, so the frame that starts an attack
+	# can be told apart from the frames it runs in.
+	var attack_running := attack_component.is_attacking()
+	var attack_started := attack_running and not _attack_active
+	_attack_active = attack_running
+
+	_update_behavior_state(move_axis, move_started, jump_pressed, attack_started)
 	move_and_slide()
+
+
+## Tracks the movement intent and reports whether the player started moving
+## this frame.
+##
+## The edge matters for the attack: 移动 outranks 准备, so a single request
+## cancels a cancellable attack.  Without the edge an attack that starts
+## while the player already holds a direction would be cancelled on its very
+## first frame and could never play at all.
+func _track_move_intent(raw_move_axis: float) -> bool:
+	var magnitude := absf(raw_move_axis)
+	var was_active := _move_intent_active
+	if _move_intent_active:
+		if magnitude < MOVE_INTENT_RELEASE:
+			_move_intent_active = false
+	elif magnitude > MOVE_THRESHOLD:
+		_move_intent_active = true
+	return _move_intent_active and not was_active
 
 
 ## Turns the quick slot shortcuts into consumable uses. The slot index is the
@@ -154,20 +203,41 @@ func _handle_quick_slot_input() -> void:
 ## *request* a state through interrupt(), so a higher priority state such as
 ## 受击 or 倒地 is never overwritten by walking or falling. 待机 is written only
 ## as the fallback after our own movement state, never as a blanket reset.
-func _update_behavior_state(move_axis: float) -> void:
-	if attack_component.is_attacking():
-		return
+##
+## A cancellable attack (CANCEL policy) yields to a *new* movement intent.
+## 移动 outranks 准备, so one request ends the attack, and the attack hands
+## the body over without writing a state of its own. The request has to be a
+## new one though: an attack that starts while the player already holds a
+## direction would otherwise be cancelled on its first frame and could never
+## play at all.
+func _update_behavior_state(
+	move_axis: float, move_started: bool, jump_pressed: bool, attack_started: bool
+) -> void:
 	var kind := state_component.get_behavior_kind()
 	match kind:
 		BehaviorState.Kind.HIT, BehaviorState.Kind.KNOCKBACK, BehaviorState.Kind.KNOCKDOWN, \
 		BehaviorState.Kind.LAUNCH, BehaviorState.Kind.ATTACK:
 			# Somebody with higher priority owns the body; do not fight it.
 			return
+	if attack_component.is_cancellable():
+		# The attack is in a phase that yields to movement. A request that
+		# shares the frame with the attack press is not one, so the attack
+		# gets that frame to start.
+		if not attack_started:
+			if move_started:
+				state_component.interrupt(BehaviorState.Kind.MOVE)
+				return
+			if jump_pressed:
+				state_component.interrupt(BehaviorState.Kind.JUMP)
+				return
+		# The attack keeps the behaviour state while it runs, so the
+		# airborne fallback below must not steal it.
+		return
 	if not is_on_floor():
 		if kind != BehaviorState.Kind.JUMP:
 			state_component.interrupt(BehaviorState.Kind.JUMP)
 		return
-	if absf(move_axis) > 0.08:
+	if absf(move_axis) > MOVE_THRESHOLD:
 		if kind != BehaviorState.Kind.MOVE:
 			state_component.interrupt(BehaviorState.Kind.MOVE)
 		return

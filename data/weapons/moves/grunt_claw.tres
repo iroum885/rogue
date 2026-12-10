@@ -8,6 +8,7 @@ id = &"move.grunt.claw"
 windup_sec = 0.5
 active_sec = 0.14
 recovery_sec = 0.5
+movement_policy = 1
 hitbox_offset = Vector2(34, -1)
 hitbox_size = Vector2(58, 62)
 base_damage = 1.0

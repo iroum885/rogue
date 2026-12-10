@@ -8,6 +8,7 @@ id = &"move.fist.jab_left"
 windup_sec = 0.08
 active_sec = 0.06
 recovery_sec = 0.16
+movement_policy = 1
 hitbox_offset = Vector2(26, -8)
 hitbox_size = Vector2(36, 42)
 base_damage = 2.0

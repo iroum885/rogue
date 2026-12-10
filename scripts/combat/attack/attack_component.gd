@@ -108,13 +108,35 @@ func is_attacking() -> bool:
 
 ## True while the attack owns the body and the controller must not request
 ## MOVE or JUMP.
+##
+## A LOCK move owns the body for its whole duration.  A CANCEL move owns it
+## during the active phase only: wind-up and recovery can be displaced by a
+## movement request, but the active phase keeps the body rooted so the
+## character and the open hitbox cannot drift apart.
 func is_locking_movement() -> bool:
 	if phase == Phase.IDLE:
 		return false
 	var move := _current_move()
 	if move == null:
 		return false
-	return move.movement_policy == AttackMoveDefinition.MovementPolicy.LOCK
+	if move.movement_policy == AttackMoveDefinition.MovementPolicy.LOCK:
+		return true
+	return phase == Phase.ACTIVE
+
+
+## True while a normal behaviour request (移动 / 跳跃) may displace the
+## attack.
+##
+## Only a CANCEL move exposes its wind-up and recovery to that.  The active
+## phase always owns the body, and 攻击 outranks 移动 on the priority table
+## anyway, so a movement request is refused there.
+func is_cancellable() -> bool:
+	if phase == Phase.IDLE or phase == Phase.ACTIVE:
+		return false
+	var move := _current_move()
+	if move == null:
+		return false
+	return move.movement_policy == AttackMoveDefinition.MovementPolicy.CANCEL
 
 
 func get_current_move() -> AttackMoveDefinition:
