@@ -1,0 +1,28 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/economy/pickup_item.gd" id="1_pickup"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_pickup"]
+radius = 22.0
+
+[node name="PickupItem" type="Area2D"]
+collision_layer = 32
+collision_mask = 0
+monitoring = false
+script = ExtResource("1_pickup")
+
+[node name="Shape" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_pickup")
+
+[node name="Icon" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(-11, -11, 11, -11, 11, 11, -11, 11)
+color = Color(0.95, 0.72, 0.25, 1)
+
+[node name="NameLabel" type="Label" parent="."]
+offset_left = -70.0
+offset_top = -50.0
+offset_right = 70.0
+offset_bottom = -30.0
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.95, 0.92, 0.82, 1)
+horizontal_alignment = 1

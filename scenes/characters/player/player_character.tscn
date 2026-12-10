@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://scenes/characters/player/player_character.gd" id="1_player"]
 [ext_resource type="Script" path="res://scripts/input/input_router.gd" id="2_input"]
@@ -9,14 +9,19 @@
 [ext_resource type="Script" path="res://scripts/combat/hit/hurtbox.gd" id="7_hurtbox"]
 [ext_resource type="Script" path="res://scripts/combat/attack/attack_component.gd" id="8_attack"]
 [ext_resource type="Resource" path="res://data/characters/player.tres" id="9_definition"]
-[ext_resource type="Resource" path="res://data/weapons/iron_sword.tres" id="10_weapon"]
+[ext_resource type="Resource" path="res://data/weapons/bare_fists.tres" id="10_weapon"]
 [ext_resource type="Script" path="res://scripts/combat/weapon/knockback_component.gd" id="11_knockback"]
+[ext_resource type="Script" path="res://scripts/economy/inventory_component.gd" id="12_inventory"]
+[ext_resource type="Script" path="res://scripts/economy/pickup_component.gd" id="13_pickup"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_player"]
 size = Vector2(30, 48)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_hurt"]
 size = Vector2(34, 50)
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_pickup"]
+radius = 64.0
 
 [node name="Player" type="CharacterBody2D"]
 process_mode = 1
@@ -72,6 +77,22 @@ script = ExtResource("11_knockback")
 [node name="AttackComponent" type="Node" parent="."]
 script = ExtResource("8_attack")
 weapon = ExtResource("10_weapon")
+
+[node name="InventoryComponent" type="Node" parent="."]
+script = ExtResource("12_inventory")
+bare_fists = ExtResource("10_weapon")
+attributes = ExtResource("4_attributes")
+health = ExtResource("5_health")
+
+[node name="PickupComponent" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 32
+monitoring = true
+monitorable = false
+script = ExtResource("13_pickup")
+
+[node name="Shape" type="CollisionShape2D" parent="PickupComponent"]
+shape = SubResource("CircleShape2D_pickup")
 
 [node name="DashTimer" type="Timer" parent="."]
 wait_time = 0.18

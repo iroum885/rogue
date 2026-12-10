@@ -1,14 +1,15 @@
 class_name WeaponDefinition
-extends Resource
+extends ItemDefinition
 
 ## Static weapon definition.
 ##
 ## A weapon is a stat block plus an ordered list of attack state machines plus
 ## a visual scene. Every difference between weapons is expressed here as data;
 ## weapons must not need dedicated branching code in the attack component.
+##
+## The identity fields (id, display_name, tags) come from ItemDefinition, so a
+## weapon can be carried by the inventory like any other item.
 
-@export var id: StringName = &"weapon.unnamed"
-@export var display_name: String = ""
 ## Range contribution and flavour; not part of the hit pipeline by itself.
 @export var base_damage: float = 2.0
 @export var crit_chance: float = 0.0
@@ -21,7 +22,15 @@ extends Resource
 ## detection stay in sync.
 @export var visual_scene: PackedScene
 @export var damage_type: StringName = &"physical"
-@export var tags: Array[StringName] = []
+
+
+func _init() -> void:
+	kind = Kind.WEAPON
+
+
+## The weapon visual doubles as the inventory icon.
+func get_icon_scene() -> PackedScene:
+	return visual_scene
 
 
 func get_move(index: int) -> AttackMoveDefinition:

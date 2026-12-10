@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="EquipmentDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/economy/equipment_definition.gd" id="1_equipment"]
+[ext_resource type="Script" path="res://scripts/economy/attribute_modifier_definition.gd" id="2_modifier"]
+
+[sub_resource type="Resource" id="Resource_heavy_belt"]
+script = ExtResource("2_modifier")
+kind = 2
+percent = 0.2
+
+[resource]
+script = ExtResource("1_equipment")
+id = &"item.equipment.heavy_belt"
+display_name = "沉重腰带"
+description = "防御 +20%。原型占位物品。"
+kind = 1
+stack_max = 1
+attribute_modifiers = Array[ExtResource("2_modifier")]([SubResource("Resource_heavy_belt")])

@@ -55,6 +55,8 @@ Gameplay Commands（移动、瞄准、攻击、闪避、交互、暂停）
 | `secondary_attack` | 按钮 | 鼠标右键 | LT 左扳机 | 副攻击/技能 |
 | `dash` | 按钮 | Space | RB 右肩键 | 闪避/冲刺 |
 | `interact` | 按钮 | E | A（南侧面键） | 交互 |
+| `pickup` | 按钮 | E | Y（北侧面键） | 拾取地面物品；与 `interact` 分开，避免与「倒下后重开」共用语义 |
+| `use_item_1/2/3` | 按钮 | 1 / 2 / 3 | 待定 | 消耗品快捷槽使用 |
 | `pause` | 按钮 | Escape | Menu/Start | 暂停或打开菜单 |
 | `ui_accept` | 按钮 | Enter/Space | A（南侧面键） | UI 确认 |
 | `ui_cancel` | 按钮 | Escape/鼠标右键（上下文） | B（东侧面键） | UI 返回/取消 |
@@ -63,6 +65,7 @@ Gameplay Commands（移动、瞄准、攻击、闪避、交互、暂停）
 - 同一物理按键可绑定到多个逻辑动作时需检查上下文冲突，尤其游戏内交互与 UI 确认、暂停与取消；仅在对应上下文消费动作。
 - 移动方向与瞄准方向分离：键鼠以鼠标世界位置瞄准，手柄以右摇杆瞄准；手柄无有效瞄准向量时的回退和辅助瞄准规则仍待玩法原型验证。
 - 上表默认绑定作为初版配置基线；Godot 版本确定并初始化项目后，写入 `project.godot` 的 InputMap。重绑定暂不纳入初版实现范围，除非后续单独确认。
+- **实现与本表的已知偏差（2026-12-10 记录，待负责人确认）**：`project.godot` 把 `dash` 的手柄绑定写在 `JoypadButton button_index: 5`。Godot 4 的按钮枚举里 5 是 `JOY_BUTTON_GUIDE`（主机键），RB 肩键是 `JOY_BUTTON_RIGHT_SHOULDER`（10），因此手柄闪避目前实际落在主机键上，与本表的「RB 右肩键」不符。键鼠侧的 `dash` 实际绑定为 Shift / F3，本表写的 Space 目前被 `jump` 占用。修正绑定属于输入映射变更，需负责人确认后一并调整。
 
 ## 4. 设备行为
 

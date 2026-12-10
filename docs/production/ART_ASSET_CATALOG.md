@@ -47,6 +47,10 @@
 | `vfx.hit.basic` | 特效 | 通用受击/命中反馈 | 待接入 | 短暂几何闪光/线段 | 待设计：命中强度、方向和阵营/元素表现 | 时长/帧数待定 | 未创建 | `assets/vfx/hit/` | 占位 | 不遮挡战斗主体，命中反馈及时且层级正确 | 项目内程序化占位 |  |
 | `weapon.sword.iron` | 武器 | 初始近战武器「铁剑」 | `data/weapons/iron_sword.tres`（`WeaponDefinition`） | 暂用角色本体的攻击框可视化，无独立武器外观节点 | 待设计：剑身轮廓、握持方向、三段挥砍的轨迹差异；攻击框与视觉须同源 | 待定 | 未创建（`visual_scene` 为空） | `assets/sprites/weapons/sword/` | 占位 | 三段招式分别可读；视觉形状与命中判定一致 | 项目内程序化占位 | 数据已就绪，替换时只改 `visual_scene`，不改判定 |
 | `weapon.fist.bare` | 武器 | 空手固有招式「双拳」 | `data/weapons/bare_fists.tres` + `scenes/weapons/bare_fists.tscn` | 暂用角色本体的攻击框可视化，无独立外观节点 | 待设计：左右手出拳的区分（左手/右手/双手推掌三段）、拳头朝向与出拳轨迹；攻击框与视觉须同源 | 待定 | 未创建（`visual_scene` 为空） | `assets/sprites/weapons/fist/` | 占位 | 三段能分辨出不同用手；判定形状与命中一致 | 项目内程序化占位 | 双拳没有实体外观，最终形态可能是「手臂/拳套」表现而非独立道具 |
+| `item.pickup.generic` | 道具 | 通用地面掉落物（武器/被动/消耗品共用） | `scenes/world/pickups/pickup_item.tscn` 的 `Icon` | 22×22 方块 `Polygon2D`，颜色按物品类型区分（武器金/被动蓝/消耗品绿），上方带名称 `Label` | 待设计：掉落物的轮廓语言、类型区分、拾取高亮与被拾取消散表现 | 待定 | 已创建（`scenes/world/pickups/pickup_item.tscn`） | `assets/sprites/items/` | 占位 | 不与角色、敌人、弹幕混淆；地面可读且不抢主体注意力；类型颜色与 HUD 角标一致 | 项目内程序化占位 | 一个场景承担所有类型，最终美术可能拆分为按类型区分的独立掉落物 |
+| `item.consumable.herbal_drink` | 道具 | 占位消耗品「草药饮剂」 | `data/items/consumable_herbal_drink.tres` | HUD 角标暂用文字，无图标 | 待设计：瓶身/药剂外观与「恢复类消耗品」语义 | 待定 | 未创建（`icon_scene` 为空） | `assets/sprites/items/consumable/` | 占位 | 与其它消耗品可区分；缩放后仍可辨认 | 项目内程序化占位 | 原型占位物品，数值见 `docs/gameplay/INVENTORY.md` |
+| `item.equipment.heavy_belt` | 道具 | 占位被动装备「沉重腰带」 | `data/items/equipment_heavy_belt.tres` | HUD 角标暂用文字，无图标 | 待设计：护甲类被动装备外观与「防御向」语义 | 待定 | 未创建（`icon_scene` 为空） | `assets/sprites/items/equipment/` | 占位 | 与其它被动装备可区分；缩放后仍可辨认 | 项目内程序化占位 | 原型占位物品，防御 +20% 为原型数值 |
+| `item.equipment.swift_boots` | 道具 | 占位被动装备「疾行靴」 | `data/items/equipment_swift_boots.tres` | HUD 角标暂用文字，无图标 | 待设计：速度类被动装备外观与「移速向」语义 | 待定 | 未创建（`icon_scene` 为空） | `assets/sprites/items/equipment/` | 占位 | 与其它被动装备可区分；缩放后仍可辨认 | 项目内程序化占位 | 原型占位物品，移速 +10% 为原型数值 |
 
 > 上述行是规划占位，不表示这些场景或资源已实现。新增实际资源后，替换“待接入/未创建”等字段，并关联任务或 PR。
 

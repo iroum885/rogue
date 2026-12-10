@@ -12,3 +12,6 @@ const ENEMY_BODY: int = 1 << 2
 const HURTBOX: int = 1 << 3
 ## Volume produced by an attack while it is in its active phase.
 const ATTACK_HITBOX: int = 1 << 4
+## Volume of a ground item that the player can pick up. The item publishes
+## this layer and never listens; the player side detects it.
+const PICKUP: int = 1 << 5

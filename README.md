@@ -16,6 +16,7 @@
 - 游戏：已有 2D 横板动作肉鸽基础可玩切片，包含移动、二段跳、近战、闪避、敌人波次和生命 HUD；不代表完整内容、局外成长或随机房间生成已完成。
 - 状态模块：已实现每角色一个的状态实例（行为状态打断/改变、技能状态施加/消除、属性状态百分比增减与三类查询），已挂接到玩家与敌人；规格见 [`docs/gameplay/STATE_MODULE.md`](docs/gameplay/STATE_MODULE.md)。
 - 战斗设计：击中组件、命中属性快照、攻击状态机（前摇/生效/后摇与连段）、武器招式数据与角色组件装配已实现并接入玩家与敌人；规格见 [`docs/gameplay/HIT_AND_ATTACK.md`](docs/gameplay/HIT_AND_ATTACK.md)。
+- 背包与拾取：槽位制背包（武器 1 + 被动装备 + 消耗品）、走近按键拾取、武器替换与掉落回双拳已实现，含占位物品数据与自动化测试；规格见 [`docs/gameplay/INVENTORY.md`](docs/gameplay/INVENTORY.md)。敌人掉落表与局外内容尚未实现。
 - 工程：Godot 4.7.2 初始工程与输入原型已建立；当前启动主场景为横板战斗骨架。
 - Steam：计划发售平台（已确认）；发行日期、商店页、Steamworks 功能与交付流程：待规划。
 - Godot：初版工程锁定 4.7.2；渲染器、分辨率、测试框架、CI、导出配置及目标操作系统仍待确认。
@@ -66,11 +67,21 @@ godot --headless --path . --script res://tests/combat/scene_combat_tests.gd
 
 `combat_tests.gd` 覆盖攻击状态机的阶段推进、行为状态写入、打断退出、连段与输入缓冲、命中结算、去重与属性快照；`scene_combat_tests.gd` 加载真实玩家与敌人场景，验证 Area2D 检测路径下的实际命中、掉血与受击状态。两者同样以退出码 0/1 表示全部通过或存在失败。
 
+### 无头运行背包与拾取测试
+
+```powershell
+godot --headless --path . --script res://tests/economy/inventory_tests.gd
+godot --headless --path . --script res://tests/economy/scene_pickup_tests.gd
+```
+
+`inventory_tests.gd` 覆盖入库顺序、武器替换、被动装备修饰的施加与释放、堆叠与溢出、满槽替换最旧、消耗品使用与「满血不浪费」；`scene_pickup_tests.gd` 走真实 Area2D 检测路径，覆盖「靠近发现 → 拾取入包 → 攻击组件跟随 → 旧武器掉地 → 丢武器回落双拳」。两者同样以退出码 0/1 表示全部通过或存在失败。
+
 ## 当前原型操作
 
-- **键鼠**：A/D 移动，Space 跳跃/二段跳，J 或鼠标左键攻击，Shift 闪避，Esc 暂停。
-- **Xbox 手柄**：左摇杆移动，A 跳跃/二段跳，RT 攻击，RB 闪避，Menu 暂停。
+- **键鼠**：A/D 移动，Space 跳跃/二段跳，J 或鼠标左键攻击，Shift 闪避，E 拾取地面物品，1/2/3 使用消耗品，Esc 暂停。
+- **Xbox 手柄**：左摇杆移动，A 跳跃/二段跳，RT 攻击，RB 闪避，Y 拾取，Menu 暂停。
 - 攻击为三段连段（铁剑）：在后摇期间再次按下攻击可接续下一段，最后一段后摇结束后回到待机。
+- 玩家开局空手（双拳），地面放有可拾取的铁剑；拾取后立即装备，替换下来的武器掉在原地可再捡回，丢武器则回到双拳。
 - 清空当前波次后会自动进入下一波；生命耗尽后按 E（键鼠）或 A（手柄）重新开始。
 
 ## 调试工具

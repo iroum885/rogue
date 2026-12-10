@@ -19,9 +19,15 @@ const PLAYER_START: Vector2 = Vector2(640.0, FLOOR_Y - 52.0)
 @onready var player: PlayerCharacter = $Player
 @onready var pause_text: Label = $CanvasLayer/PauseOverlay/PauseText
 @onready var enemy_container: Node2D = $Enemies
+@onready var items_container: Node2D = $Items
 @onready var wave_label: Label = $CanvasLayer/HUD/WaveLabel
 @onready var health_label: Label = $CanvasLayer/HUD/HealthLabel
 @onready var message_label: Label = $CanvasLayer/HUD/MessageLabel
+@onready var weapon_label: Label = $CanvasLayer/HUD/WeaponLabel
+@onready var consumable_label: Label = $CanvasLayer/HUD/ConsumableLabel
+@onready var passive_label: Label = $CanvasLayer/HUD/PassiveLabel
+@onready var pickup_prompt: Label = $CanvasLayer/HUD/PickupPrompt
+@onready var toast_label: Label = $CanvasLayer/HUD/ToastLabel
 @onready var controls_label: Label = $CanvasLayer/HUD/ControlsLabel
 @onready var gamepad_status_label: Label = $CanvasLayer/HUD/GamepadStatusLabel
 
@@ -64,6 +70,13 @@ func _ready() -> void:
 	player.attack_component.attack_started.connect(_on_player_attack_started)
 	player.attack_component.attack_interrupted.connect(_on_player_attack_interrupted)
 	player.attack_component.attack_finished.connect(_on_player_attack_finished)
+	player.inventory.inventory_changed.connect(_update_inventory_hud)
+	player.weapon_changed.connect(_on_player_weapon_changed)
+	player.pickup_component.items_root = items_container
+	player.pickup_component.focus_changed.connect(_on_pickup_focus_changed)
+	player.pickup_component.pickup_completed.connect(_on_pickup_completed)
+	player.pickup_component.pickup_failed.connect(_on_pickup_failed)
+	_update_inventory_hud()
 	_update_hud()
 	_spawn_wave()
 
@@ -94,6 +107,9 @@ func _physics_process(_delta: float) -> void:
 		return
 	if enemy_container.get_child_count() == 0 and not _wave_transition_pending:
 		_wave_transition_pending = true
+		# Dropped clutter is swept when the room is cleared. Items that were
+		# placed on purpose survive.
+		player.pickup_component.clear_dropped_items()
 		message_label.text = "区域已清理！准备迎接下一波……"
 
 
@@ -287,10 +303,61 @@ func _update_hud() -> void:
 	health_label.text = "生命：%d / %d" % [player.current_health, player.max_health]
 
 
+## Refreshes the slot corner of the HUD. There is no full inventory panel, so
+## the HUD is the only place the player sees what is carried.
+func _update_inventory_hud() -> void:
+	var weapon := player.inventory.get_equipped_weapon()
+	weapon_label.text = "武器：%s" % ("空手" if weapon == null else weapon.display_name)
+
+	var consumables: Array[String] = []
+	for slot in player.inventory.get_consumable_slots():
+		if slot == null or slot.definition == null:
+			continue
+		consumables.append("%s x%d" % [slot.definition.display_name, slot.count])
+	consumable_label.text = "消耗品：%s" % ("—".join(consumables) if consumables.size() > 0 else "—")
+
+	var passives: Array[String] = []
+	for slot in player.inventory.get_passive_slots():
+		if slot == null or slot.definition == null:
+			continue
+		passives.append(slot.definition.display_name)
+	passive_label.text = "被动：%s" % ("、".join(passives) if passives.size() > 0 else "—")
+
+
+func _on_player_weapon_changed(_definition: WeaponDefinition) -> void:
+	_update_inventory_hud()
+
+
+func _on_pickup_focus_changed(item_name: String) -> void:
+	if item_name == "":
+		pickup_prompt.text = ""
+		return
+	pickup_prompt.text = "按 %s 拾取 %s" % [_pickup_key_hint(), item_name]
+
+
+func _on_pickup_completed(definition: ItemDefinition, replaced: ItemDefinition) -> void:
+	if replaced == null:
+		toast_label.text = "拾取 %s" % definition.display_name
+		return
+	# The player has to know what the new item pushed out of the inventory.
+	toast_label.text = "%s 已替换 %s" % [definition.display_name, replaced.display_name]
+
+
+func _on_pickup_failed(message: String) -> void:
+	toast_label.text = message
+
+
+## The key that triggers the pickup on the device the player is using.
+func _pickup_key_hint() -> String:
+	if player.input_router.active_device == InputRouter.DeviceType.GAMEPAD:
+		return "Y"
+	return "E"
+
+
 func _controls_for_device() -> String:
 	if player.input_router.active_device == InputRouter.DeviceType.GAMEPAD:
-		return "左摇杆移动 / A跳跃（二段跳） / RT或X攻击 / RB闪避 / Menu暂停 / 倒下后A重开"
-	return "A/D移动 / Space跳跃（二段跳） / J或左键攻击 / Shift闪避 / E重开（倒下后） / Esc暂停"
+		return "左摇杆移动 / A跳跃（二段跳） / RT或X攻击 / RB闪避 / Y拾取 / Menu暂停 / 倒下后A重开"
+	return "A/D移动 / Space跳跃（二段跳） / J或左键攻击 / Shift闪避 / E拾取 / 1-3使用消耗品 / E重开（倒下后） / Esc暂停"
 
 
 func _pause_text_for_device() -> void:

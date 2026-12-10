@@ -14,6 +14,9 @@ signal died
 signal attack_requested(attack_origin: Vector2, facing: float)
 signal dash_started
 signal hit_landed(outcome: HitOutcome)
+## Re-emitted for scene level HUD code.
+signal inventory_changed
+signal weapon_changed(definition: WeaponDefinition)
 
 const DASH_SPEED: float = 670.0
 const DASH_DURATION: float = 0.18
@@ -24,6 +27,9 @@ const JUMP_ACTION: StringName = &"jump"
 const MAX_JUMPS: int = 2
 const ATTACK_ACTION: StringName = &"primary_attack"
 const ATTACK_ALT_ACTION: StringName = &"attack_alt"
+const PICKUP_ACTION: StringName = &"pickup"
+## Quick slot shortcuts, in slot order.
+const USE_ITEM_ACTIONS: Array[StringName] = [&"use_item_1", &"use_item_2", &"use_item_3"]
 
 @onready var input_router: InputRouter = $InputRouter
 @onready var body_shape: Polygon2D = $BodyShape
@@ -33,6 +39,8 @@ const ATTACK_ALT_ACTION: StringName = &"attack_alt"
 @onready var health_component: HealthComponent = $HealthComponent
 @onready var hit_component: HitComponent = $HitComponent
 @onready var attack_component: AttackComponent = $AttackComponent
+@onready var inventory: InventoryComponent = $InventoryComponent
+@onready var pickup_component: PickupComponent = $PickupComponent
 @onready var dash_timer: Timer = $DashTimer
 @onready var dash_cooldown_timer: Timer = $DashCooldownTimer
 
@@ -61,6 +69,10 @@ func _ready() -> void:
 	attack_component.attack_started.connect(_on_attack_started)
 	attack_component.phase_changed.connect(_on_attack_phase_changed)
 	attack_component.hit_landed.connect(_on_hit_landed)
+	inventory.weapon_changed.connect(_on_weapon_changed)
+	inventory.inventory_changed.connect(_on_inventory_changed)
+	pickup_component.inventory = inventory
+	_apply_equipped_weapon()
 	_update_body_color()
 
 
@@ -121,9 +133,21 @@ func _physics_process(delta: float) -> void:
 		attack_component.request_attack(facing)
 	if input_router.is_action_just_pressed(DASH_ACTION) and _dash_ready:
 		_start_dash()
+	if input_router.is_action_just_pressed(PICKUP_ACTION):
+		pickup_component.try_pickup()
+	_handle_quick_slot_input()
 
 	_update_behavior_state(move_axis)
 	move_and_slide()
+
+
+## Turns the quick slot shortcuts into consumable uses. The slot index is the
+## position of the shortcut, so key 1 uses the first consumable slot.
+func _handle_quick_slot_input() -> void:
+	for index in USE_ITEM_ACTIONS.size():
+		if input_router.is_action_just_pressed(USE_ITEM_ACTIONS[index]):
+			inventory.use_consumable(index)
+			return
 
 
 ## Mirrors the movement intent into the behaviour state.
@@ -206,6 +230,22 @@ func _on_attack_phase_changed(phase: AttackComponent.Phase, move: AttackMoveDefi
 
 func _on_hit_landed(outcome: HitOutcome) -> void:
 	hit_landed.emit(outcome)
+
+
+func _on_inventory_changed() -> void:
+	inventory_changed.emit()
+
+
+func _on_weapon_changed(definition: WeaponDefinition) -> void:
+	_apply_equipped_weapon()
+	weapon_changed.emit(definition)
+
+
+## The attack component always fights with the weapon the inventory holds.
+## With an empty weapon slot that is the bare fists, so dropping a weapon
+## returns the character to the unarmed moves.
+func _apply_equipped_weapon() -> void:
+	attack_component.weapon = inventory.get_equipped_weapon()
 
 
 ## Keeps the placeholder attack shape on the same numbers as the hitbox, so

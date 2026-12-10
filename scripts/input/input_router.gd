@@ -108,7 +108,7 @@ func get_debug_snapshot(origin_world_position: Vector2 = Vector2.ZERO) -> Array[
 	var actions: Array[String] = []
 	for action_name in [
 		&"move_left", &"move_right", &"move_up", &"move_down",
-		&"primary_attack", &"attack_alt", &"jump", &"dash", &"pause",
+		&"primary_attack", &"attack_alt", &"jump", &"dash", &"pause", &"pickup",
 	]:
 		if InputMap.has_action(action_name):
 			actions.append("%s=%s" % [String(action_name), is_action_pressed(action_name)])
