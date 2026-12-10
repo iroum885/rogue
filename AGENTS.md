@@ -24,6 +24,7 @@
 | 武器、装备、技能、敌人的概念设计/改动/实现 | `docs/gameplay/README.md` 与对应的 `WEAPONS.md`、`EQUIPMENT.md`、`SKILLS.md`、`ENEMIES.md` | `docs/engineering/ARCHITECTURE.md`、`docs/engineering/TESTING_AND_ACCEPTANCE.md`、`docs/production/ART_ASSET_CATALOG.md` |
 | 角色状态实例、行为打断与状态优先级、技能状态（霸体/圣洁/污垢/流血）、属性百分比状态 | `docs/gameplay/STATE_MODULE.md` | `docs/engineering/GODOT_CODE_AND_SCENES.md`、`docs/engineering/TESTING_AND_ACCEPTANCE.md` |
 | 击中组件、命中属性快照、攻击状态机（前摇/生效/后摇）、武器招式数据、角色组件装配 | `docs/gameplay/HIT_AND_ATTACK.md` | `docs/gameplay/STATE_MODULE.md`、`docs/engineering/ARCHITECTURE.md`、`docs/engineering/TESTING_AND_ACCEPTANCE.md` |
+| 背包、槽位、物品拾取、装备与消耗品持有、武器替换 | `docs/gameplay/INVENTORY.md` | `docs/gameplay/EQUIPMENT.md`、`docs/gameplay/WEAPONS.md`、`docs/engineering/ARCHITECTURE.md`、`docs/engineering/SAVE_COMPATIBILITY.md` |
 | 美术/音频/字体需求、占位几何、替换资产、导入或生成资源 | `docs/production/ART_ASSET_CATALOG.md`、`docs/production/ASSETS_AND_LICENSES.md` | `docs/engineering/REPOSITORY_STRUCTURE.md` |
 | 输入模块设计、键鼠/手柄动作映射、设备行为、输入重绑定 | `docs/gameplay/INPUT_MODULE.md`、`docs/engineering/PLATFORM_AND_INPUT.md` | `docs/PROJECT_DECISIONS.md`、`docs/engineering/ARCHITECTURE.md`、相关 ADR |
 | 项目级调试模块、工具注册、全局调试HUD/参数/快捷键 | `docs/engineering/DEBUG_MODULE.md`、`docs/engineering/DEBUG_TOOLS.md` | 被调试业务模块的诊断数据契约与 `docs/engineering/TESTING_AND_ACCEPTANCE.md` |
@@ -55,6 +56,7 @@
 - `docs/gameplay/INPUT_MODULE.md`：键鼠/手柄统一输入层设计提案、逻辑动作映射、设备行为和验收标准。
 - `docs/gameplay/STATE_MODULE.md`：角色状态实例规格——行为状态打断优先级、技能状态、属性百分比状态与查询接口。
 - `docs/gameplay/HIT_AND_ATTACK.md`：击中组件与命中属性快照、攻击状态机（前摇/生效/后摇与连段）、武器招式数据与角色组件装配规格。
+- `docs/gameplay/INVENTORY.md`：背包与物品拾取规格——槽位制背包、物品数据层与运行时栈、入库与替换规则、拾取交互、武器替换与双拳回落。
 - 其他 `docs/gameplay/` 文档：随项目迭代添加的战斗、碰撞、生成等玩法规格。
 
 ## 规范冲突处理
