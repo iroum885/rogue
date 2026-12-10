@@ -5,7 +5,7 @@
 ## 分类入口
 
 - [`INPUT_MODULE.md`](INPUT_MODULE.md)：键鼠与手柄共用的输入层设计、逻辑动作、设备切换、验收标准及输入诊断视图数据需求。项目级调试基础设施不在本目录，见 [`../engineering/DEBUG_MODULE.md`](../engineering/DEBUG_MODULE.md)。
-- [`WEAPONS.md`](WEAPONS.md)：武器概念、攻击模式、数值意图、升级联动与实现状态。
+- [`WEAPONS.md`](WEAPONS.md)：武器概念、攻击模式、数值意图、升级联动与实现状态。现有条目：铁剑（可拾取的初始武器）与双拳（空手固有招式，不可拾取）。
 - [`EQUIPMENT.md`](EQUIPMENT.md)：装备/被动道具、属性影响、触发条件与组合关系。
 - [`SKILLS.md`](SKILLS.md)：主动技能、冷却/资源、操作输入、效果与成长。
 - [`ENEMIES.md`](ENEMIES.md)：敌人定位、行为模式、攻击预警、数值目标与掉落。
