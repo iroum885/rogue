@@ -9,6 +9,7 @@
 - [`EQUIPMENT.md`](EQUIPMENT.md)：装备/被动道具、属性影响、触发条件与组合关系。
 - [`SKILLS.md`](SKILLS.md)：主动技能、冷却/资源、操作输入、效果与成长。
 - [`ENEMIES.md`](ENEMIES.md)：敌人定位、行为模式、攻击预警、数值目标与掉落。
+- [`STATE_MODULE.md`](STATE_MODULE.md)：每个角色的状态实例规格——行为状态打断优先级、技能状态（霸体/圣洁/污垢/流血）、属性状态百分比与三类查询接口。
 
 ## 维护原则
 
