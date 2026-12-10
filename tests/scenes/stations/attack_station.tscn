@@ -1,0 +1,37 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://tests/scenes/stations/attack_station.gd" id="1_station"]
+[ext_resource type="PackedScene" path="res://tests/scenes/lab_dummy.tscn" id="2_dummy"]
+
+[node name="AttackStation" type="Node2D"]
+script = ExtResource("1_station")
+station_id = &"attack"
+display_title = "攻击手感台"
+activation_radius = 230.0
+
+[node name="Marker" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(-210, 24, 210, 24, 210, 32, -210, 32)
+color = Color(0.32, 0.78, 0.52, 0.4)
+
+[node name="Title" type="Label" parent="."]
+offset_left = -110.0
+offset_top = -196.0
+offset_right = 110.0
+offset_bottom = -166.0
+theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(0.72, 0.95, 0.8, 1)
+text = "攻击手感台"
+horizontal_alignment = 1
+
+[node name="Hint" type="Label" parent="."]
+offset_left = -150.0
+offset_top = -166.0
+offset_right = 150.0
+offset_bottom = -142.0
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.62, 0.72, 0.82, 1)
+text = "木桩不会还手 · 观察前摇/生效/后摇"
+horizontal_alignment = 1
+
+[node name="Target" parent="." instance=ExtResource("2_dummy")]
+position = Vector2(55, 0)

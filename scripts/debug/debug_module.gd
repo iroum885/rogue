@@ -17,16 +17,28 @@ var is_open: bool = false
 var _refresh_elapsed: float = 0.0
 var _events: Array[String] = []
 var _snapshot_sections: Dictionary = {}
+## Registered diagnostics sections in the order they are rendered.
+var _section_titles: Dictionary = {}
+var _section_order: Array[StringName] = []
+## Commands the module forwards to whoever registered them.
+var _command_handlers: Dictionary = {}
+var _command_usage: Dictionary = {}
 var _panel: PanelContainer
 var _sidebar_host: Control
 var _terminal_text: RichTextLabel
 var _diagnostics_text: RichTextLabel
 var _command_input: LineEdit
+var _footer: Label
+var _diagnostics_heading: Label
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	add_to_group(GROUP_NAME)
+	# The built-in sections keep the current behaviour. A scene that needs
+	# more registers its own; the module never assumes what they mean.
+	register_section(&"input", "INPUT")
+	register_section(&"combat", "COMBAT / AI")
 	var user_args := OS.get_cmdline_user_args()
 	if user_args.has("--debug") or user_args.has("--debug-combat") or user_args.has("--input-debug"):
 		set_open(true)
@@ -124,7 +136,46 @@ func is_visible() -> bool:
 ## Business modules hand this module immutable, display-ready diagnostics.
 ## They remain the authority for interpreting their own runtime state.
 func set_snapshot(domain: StringName, lines: Array[String]) -> void:
+	if not _section_titles.has(domain):
+		# An unknown domain still shows up, so a scene that forgot to
+		# register a title never loses its data silently.
+		register_section(domain, String(domain))
 	_snapshot_sections[domain] = lines.duplicate()
+
+
+## Registers a diagnostics section and the title it is rendered under.
+## The module only knows how to render what a scene registered; it never
+## assumes what the numbers mean.
+func register_section(domain: StringName, title: String) -> void:
+	if _section_titles.has(domain):
+		_section_titles[domain] = title
+		_update_heading()
+		return
+	_section_titles[domain] = title
+	_section_order.append(domain)
+	_update_heading()
+
+
+## Registers a command. The module forwards the whole command line to the
+## handler and prints whatever the handler answers, so a scene owns its own
+## commands without the module knowing they exist.
+func register_command(name: StringName, handler: Callable, usage: String) -> void:
+	_command_handlers[name] = handler
+	_command_usage[name] = usage
+	_update_footer()
+
+
+## The sections that are currently registered, in render order.
+func get_registered_sections() -> Array[StringName]:
+	return _section_order.duplicate()
+
+
+## The commands that are currently registered.
+func get_registered_commands() -> Array[StringName]:
+	var names: Array[StringName] = []
+	for name in _command_handlers.keys():
+		names.append(StringName(name))
+	return names
 
 
 ## Records only low-frequency events into a fixed-capacity in-memory buffer.
@@ -212,14 +263,15 @@ func _build_console(parent: Control) -> PanelContainer:
 	terminal_frame.add_child(_terminal_text)
 
 	var diagnostics_heading := Label.new()
-	diagnostics_heading.text = "SNAPSHOTS  ·  INPUT / COMBAT"
+	diagnostics_heading.text = "SNAPSHOTS"
 	diagnostics_heading.add_theme_font_size_override("font_size", 13)
 	column.add_child(diagnostics_heading)
+	_diagnostics_heading = diagnostics_heading
 	_diagnostics_text = RichTextLabel.new()
 	_diagnostics_text.bbcode_enabled = false
 	_diagnostics_text.fit_content = false
 	_diagnostics_text.scroll_active = true
-	_diagnostics_text.custom_minimum_size = Vector2(0, 105)
+	_diagnostics_text.custom_minimum_size = Vector2(0, 170)
 	_diagnostics_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_diagnostics_text.add_theme_font_size_override("normal_font_size", 12)
 	_diagnostics_text.add_theme_color_override("default_color", Color("c4d2df"))
@@ -244,6 +296,8 @@ func _build_console(parent: Control) -> PanelContainer:
 	footer.add_theme_font_size_override("font_size", 11)
 	footer.add_theme_color_override("font_color", Color("8294a5"))
 	column.add_child(footer)
+	_footer = footer
+	_update_heading()
 	return panel
 
 
@@ -251,9 +305,13 @@ func _refresh_text() -> void:
 	_refresh_terminal()
 	if _diagnostics_text == null:
 		return
-	var input_text := _join_section(&"input", "No input diagnostics registered.")
-	var combat_text := _join_section(&"combat", "No combat diagnostics registered.")
-	_diagnostics_text.text = "INPUT\n%s\n\nCOMBAT / AI\n%s" % [input_text, combat_text]
+	var blocks: Array[String] = []
+	for domain in _section_order:
+		blocks.append("%s\n%s" % [
+			str(_section_titles.get(domain, String(domain))),
+			_join_section(domain, EMPTY_SNAPSHOT),
+		])
+	_diagnostics_text.text = "\n\n".join(blocks)
 
 
 func _refresh_terminal() -> void:
@@ -300,16 +358,25 @@ func _on_command_submitted(raw_command: String) -> void:
 func _execute_command(command: String) -> String:
 	match command:
 		"help":
-			return "Commands: help, clear, status, input, combat, close. Read-only; no script or shell execution."
+			var extra := ""
+			for name in _command_handlers.keys():
+				extra += "\n  %s — %s" % [name, _command_usage.get(name, "")]
+			return "Commands: help, clear, status, input, combat, close.%s\nBuilt-ins are read-only; a registered command acts on the scene that registered it." % extra
 		"clear":
 			_events.clear()
 			return "[system] terminal buffer cleared"
 		"status":
 			var domains: Array[String] = []
-			for domain in _snapshot_sections.keys():
+			for domain in _section_order:
 				domains.append(str(domain))
 			var domain_text := ", ".join(domains) if not domains.is_empty() else "none"
-			return "Debug sidebar: %s | snapshots: %s" % ["open" if is_open else "hidden", domain_text]
+			var commands: Array[String] = []
+			for name in _command_handlers.keys():
+				commands.append(str(name))
+			var command_text := ", ".join(commands) if not commands.is_empty() else "none"
+			return "Debug sidebar: %s | sections: %s | registered commands: %s" % [
+				"open" if is_open else "hidden", domain_text, command_text,
+			]
 		"input":
 			return "INPUT\n%s" % _join_section(&"input", EMPTY_SNAPSHOT)
 		"combat":
@@ -318,7 +385,43 @@ func _execute_command(command: String) -> String:
 			set_open(false)
 			return "[system] debug sidebar hidden"
 		_:
+			var handler := _find_command_handler(command)
+			if handler.is_valid():
+				return str(handler.call(command))
 			return "[error] unknown command: %s (type help)" % command
+
+
+## Finds the handler for a command line. The registered name is the first
+## word, the rest of the line belongs to the handler.
+func _find_command_handler(command: String) -> Callable:
+	if command.is_empty():
+		return Callable()
+	var head := command.split(" ", false)[0]
+	var handler: Variant = _command_handlers.get(StringName(head), null)
+	if handler is Callable:
+		return handler
+	return Callable()
+
+
+## Lists the built-in commands plus the registered ones in the footer.
+func _update_footer() -> void:
+	if _footer == null:
+		return
+	var names: Array[String] = ["help", "clear", "status", "input", "combat", "close"]
+	for name in _command_handlers.keys():
+		names.append(str(name))
+	_footer.text = " · ".join(names)
+
+
+## Names the registered sections in the heading, so a scene that adds its own
+## section does not have to hide behind a hard coded title.
+func _update_heading() -> void:
+	if _diagnostics_heading == null:
+		return
+	var titles: Array[String] = []
+	for domain in _section_order:
+		titles.append(str(_section_titles.get(domain, String(domain))))
+	_diagnostics_heading.text = "SNAPSHOTS · %s" % (" · ".join(titles) if not titles.is_empty() else "none")
 
 
 func _append_command_response(message: String) -> void:

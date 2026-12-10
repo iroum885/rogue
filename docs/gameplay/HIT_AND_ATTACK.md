@@ -194,6 +194,24 @@ var hit_stop_sec: float
 - 一次命中只冻结一次；多段命中每段重新冻结（每段是新的一次 `receive_hit`）。
 - 快照 `to_dictionary()` 供调试 HUD 展示（见 `../engineering/DEBUG_MODULE.md`），字段名即上文表头。
 
+### 4.5 伤害分项（`DamageBreakdown`）
+
+一次结算的每一项都会随 `HitOutcome` 返回，诊断视图不必反算：
+
+| 字段 | 含义 |
+|---|---|
+| `base_damage` | 招式的基础伤害 |
+| `attacker_multiplier` | 招式伤害系数 × 攻击方攻击属性 |
+| `crit_multiplier` | 暴击倍率；未暴击时为 1.0 |
+| `target_multiplier` | 目标防御带来的受伤倍率（`1/(1+防御)`） |
+| `raw_damage` | 取整前的伤害 |
+| `final_damage` | 取整后（至少 1 点）的伤害 |
+| `is_crit` | 本次是否暴击 |
+
+- 分项由**战斗侧**在 `receive_hit()` 内就地填好，场景只负责显示，因此屏幕上的数字与游戏实际结算的是同一组数。
+- 暴击倍率只在这里作用一次：`HitInfo.get_damage()` 已经乘过 `crit_multiplier`，结算时不得再乘第二遍。
+- 分项在命中被忽略（已死亡、无敌、同阵营）时为 `null`。
+
 ## 5. 攻击状态机规格
 
 ### 5.1 阶段与状态模块联动
@@ -386,12 +404,13 @@ IDLE ──start()──▶ WINDUP(change READY) ──时间到──▶ ACTIVE
 | 击中组件（受击入口 + 攻击框） | `scripts/combat/hit/hit_component.gd` |
 | 受击框 / 攻击框 | `scripts/combat/hit/hurtbox.gd`、`scripts/combat/hit/hitbox.gd` |
 | 命中信息与结果 | `scripts/combat/hit/hit_info.gd`、`hit_outcome.gd`、`hit_effect.gd` |
+| 伤害分项 | `scripts/combat/hit/damage_breakdown.gd`（由 `hit_component.gd` 的 `receive_hit()` 填入 `HitOutcome.damage_breakdown`） |
 | 碰撞层常量 | `scripts/combat/hit/combat_layers.gd`、`project.godot` 的 `layer_names` |
 | 攻击状态机执行器 | `scripts/combat/attack/attack_component.gd` |
 | 攻击范围可视化（形状/阶段颜色/阶段文字） | `scripts/combat/attack/attack_range_visualizer.gd` |
 | 招式与武器数据 | `scripts/combat/attack/attack_move_definition.gd`、`weapon_definition.gd`、`data/weapons/**` |
 | 武器实例与击退组件 | `scripts/combat/weapon/weapon_instance.gd`、`knockback_component.gd`、`scenes/weapons/**` |
-| 无头测试 | `tests/combat/combat_tests.gd`、`tests/combat/scene_combat_tests.gd`、`tests/combat/attack_range_visualizer_tests.gd` |
+| 无头测试 | `tests/combat/combat_tests.gd`、`tests/combat/scene_combat_tests.gd`、`tests/combat/attack_range_visualizer_tests.gd`、`tests/lab/combat_lab_tests.gd` |
 
 ### 实现约定（与上文设计的差异）
 
@@ -401,6 +420,7 @@ IDLE ──start()──▶ WINDUP(change READY) ──时间到──▶ ACTIVE
 4. **`forced_behavior` 等枚举字段在 `.tres` 中按整数序列化**，编辑数据文件时必须对照 `BehaviorState.Kind` 的实际取值（`HIT = 4`，`KNOCKBACK = 8`），写错会静默改变受击行为。数据文件默认不写该字段，继承脚本默认值。
 5. **攻击组件的信号连接是惰性的**：`_ready()` 与 `start()` 都会调用 `_ensure_connections()`，因此组件即使没有进入场景树也能被测试驱动。
 6. **场景文件里的节点引用不会被引擎解析**：把节点路径写进 `.tscn` 的导出属性后，运行时取到的是 `null`（相对写法与场景根相对写法都试过）。组件之间必须按类型找兄弟节点（`_find_sibling`）或在代码里建立关系，不能依赖场景文件里的节点路径。
+7. **暴击倍率只作用一次**：`HitInfo.get_damage()` 已经乘过 `crit_multiplier`，`receive_hit()` 里不得再乘第二遍，否则 `crit_damage = 1.5` 会变成 2.25 倍。伤害分项（§4.5）里记录的 `crit_multiplier` 就是这一次乘上的值。
 
 ## 9. 测试计划
 
@@ -465,3 +485,4 @@ godot --headless --path . --script res://tests/combat/attack_range_visualizer_te
 - 2026-12-10：负责人确认方案，实现 M1–M3；新增「准备」行为状态、统一伤害入口、命中属性快照、多段连段与数据化武器；玩家与敌人改用同一套组件。
 - 2026-12-10：新增「击退」行为状态与击退位移管线、击退/击飞/倒地时长属性、武器实例节点与击退组件。
 - 2026-12-10：新增攻击范围可视化组件 `AttackRangeVisualizer`：按招式数据画攻击范围，前摇绿/生效红/后摇橙，角色头顶显示阶段与剩余时间；玩家与敌人的攻击可视统一由该组件驱动，原先各自手写的攻击框/预警绘制逻辑已下线。
+- 2026-12-10：新增伤害分项 `DamageBreakdown`（§4.5），由 `receive_hit()` 就地填入 `HitOutcome`；同时修正暴击倍率被重复施加的问题（实现约定第 7 条）。分项的显示端在战斗实验室，见 `../engineering/TEST_SCENES.md`。

@@ -1,0 +1,132 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://tests/scenes/combat_lab.gd" id="1_lab"]
+[ext_resource type="PackedScene" path="res://tests/scenes/stations/attack_station.tscn" id="3_attack"]
+[ext_resource type="PackedScene" path="res://tests/scenes/stations/damage_station.tscn" id="4_damage"]
+[ext_resource type="PackedScene" path="res://tests/scenes/stations/duel_station.tscn" id="5_duel"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_floor"]
+size = Vector2(2800, 40)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wall"]
+size = Vector2(40, 700)
+
+[node name="CombatLab" type="Node2D"]
+script = ExtResource("1_lab")
+
+[node name="World" type="Node2D" parent="."]
+
+[node name="Background" type="Polygon2D" parent="World"]
+polygon = PackedVector2Array(-600, -200, 2400, -200, 2400, 900, -600, 900)
+color = Color(0.055, 0.075, 0.12, 1)
+
+[node name="BackWall" type="Polygon2D" parent="World"]
+polygon = PackedVector2Array(-600, 548, 2400, 548, 2400, 622, -600, 622)
+color = Color(0.14, 0.18, 0.26, 1)
+
+[node name="Floor" type="StaticBody2D" parent="World"]
+position = Vector2(900, 642)
+collision_layer = 1
+collision_mask = 0
+
+[node name="FloorVisual" type="Polygon2D" parent="World/Floor"]
+polygon = PackedVector2Array(-1400, -30, 1400, -30, 1400, 30, -1400, 30)
+color = Color(0.27, 0.31, 0.38, 1)
+
+[node name="FloorCollision" type="CollisionShape2D" parent="World/Floor"]
+shape = SubResource("RectangleShape2D_floor")
+
+[node name="LeftWall" type="StaticBody2D" parent="World"]
+position = Vector2(-40, 400)
+collision_layer = 1
+collision_mask = 0
+
+[node name="LeftWallVisual" type="Polygon2D" parent="World/LeftWall"]
+polygon = PackedVector2Array(-20, -350, 20, -350, 20, 350, -20, 350)
+color = Color(0.19, 0.23, 0.32, 1)
+
+[node name="LeftWallCollision" type="CollisionShape2D" parent="World/LeftWall"]
+shape = SubResource("RectangleShape2D_wall")
+
+[node name="RightWall" type="StaticBody2D" parent="World"]
+position = Vector2(1960, 400)
+collision_layer = 1
+collision_mask = 0
+
+[node name="RightWallVisual" type="Polygon2D" parent="World/RightWall"]
+polygon = PackedVector2Array(-20, -350, 20, -350, 20, 350, -20, 350)
+color = Color(0.19, 0.23, 0.32, 1)
+
+[node name="RightWallCollision" type="CollisionShape2D" parent="World/RightWall"]
+shape = SubResource("RectangleShape2D_wall")
+
+[node name="Stations" type="Node2D" parent="World"]
+
+[node name="AttackStation" parent="World/Stations" instance=ExtResource("3_attack")]
+position = Vector2(420, 598)
+
+[node name="DamageStation" parent="World/Stations" instance=ExtResource("4_damage")]
+position = Vector2(980, 598)
+
+[node name="DuelStation" parent="World/Stations" instance=ExtResource("5_duel")]
+position = Vector2(1540, 598)
+
+[node name="PlayerHost" type="Node2D" parent="World"]
+
+[node name="Camera" type="Camera2D" parent="World"]
+position = Vector2(420, 598)
+position_smoothing_enabled = true
+position_smoothing_speed = 8.0
+
+[node name="CanvasLayer" type="CanvasLayer" parent="."]
+[node name="HUD" type="Control" parent="CanvasLayer"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="StationLabel" type="Label" parent="CanvasLayer/HUD"]
+layout_mode = 0
+offset_left = 28.0
+offset_top = 18.0
+offset_right = 640.0
+offset_bottom = 56.0
+theme_override_font_sizes/font_size = 26
+theme_override_colors/font_color = Color(0.95, 0.92, 0.8, 1)
+text = "走廊 · 未进入工位"
+
+[node name="DetailLabel" type="Label" parent="CanvasLayer/HUD"]
+layout_mode = 0
+offset_left = 28.0
+offset_top = 62.0
+offset_right = 660.0
+offset_bottom = 210.0
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.8, 0.86, 0.94, 1)
+text = "向右走进入下一个工位。"
+
+[node name="PlayerLabel" type="Label" parent="CanvasLayer/HUD"]
+layout_mode = 0
+offset_left = 880.0
+offset_top = 18.0
+offset_right = 1256.0
+offset_bottom = 84.0
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.86, 0.93, 1, 1)
+text = "生命：8 / 8
+武器：双拳"
+horizontal_alignment = 2
+
+[node name="HintLabel" type="Label" parent="CanvasLayer/HUD"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 660.0
+offset_right = 1256.0
+offset_bottom = 692.0
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color(0.7, 0.76, 0.86, 1)
+text = "A/D 移动 · Space 跳跃 · J 攻击 · Shift 闪避 · F9 打开调试栏 · 调试栏输入 lab help 查看白名单命令"
+horizontal_alignment = 1

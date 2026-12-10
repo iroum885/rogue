@@ -18,6 +18,7 @@
 - 战斗设计：击中组件、命中属性快照、攻击状态机（前摇/生效/后摇与连段）、武器招式数据与角色组件装配已实现并接入玩家与敌人；规格见 [`docs/gameplay/HIT_AND_ATTACK.md`](docs/gameplay/HIT_AND_ATTACK.md)。
 - 攻击可视化：玩家与敌人的攻击范围与当前阶段已可视化（前摇绿 / 生效红 / 后摇橙，角色头顶显示阶段与剩余时间），范围形状与招式判定框同源；规格见 [`docs/gameplay/HIT_AND_ATTACK.md`](docs/gameplay/HIT_AND_ATTACK.md)。
 - 背包与拾取：槽位制背包（武器 1 + 被动装备 + 消耗品）、走近按键拾取、武器替换与掉落回双拳已实现，含占位物品数据与自动化测试；规格见 [`docs/gameplay/INVENTORY.md`](docs/gameplay/INVENTORY.md)。敌人掉落表与局外内容尚未实现。
+- 战斗实验室：一张地图三个工位（攻击手感台 / 伤害标定台 / 战斗对练台），配训练木桩与白名单运行时调参命令，伤害分项由战斗侧提供；规格见 [`docs/engineering/TEST_SCENES.md`](docs/engineering/TEST_SCENES.md)。
 - 工程：Godot 4.7.2 初始工程与输入原型已建立；当前启动主场景为横板战斗骨架。
 - Steam：计划发售平台（已确认）；发行日期、商店页、Steamworks 功能与交付流程：待规划。
 - Godot：初版工程锁定 4.7.2；渲染器、分辨率、测试框架、CI、导出配置及目标操作系统仍待确认。
@@ -85,6 +86,23 @@ godot --headless --path . --script res://tests/combat/attack_range_visualizer_te
 
 覆盖攻击范围形状与招式判定框同源、前摇/生效/后摇三阶段配色与阶段文字、攻击结束或被打断后隐藏、朝向翻转时范围同步翻转，以及玩家与敌人场景的接入情况。
 
+### 运行战斗实验室
+
+```powershell
+godot --path . res://tests/scenes/combat_lab.tscn
+godot --path . res://tests/scenes/combat_lab.tscn -- --lab-station=damage
+```
+
+实验室是一张三个工位的测试地图：攻击手感台、伤害标定台、战斗对练台。走到工位即进入，走出即重置；调试栏（**F9**）里输入 `lab help` 查看白名单调参命令（`goto` / `reset` / `weapon` / `policy` / `buffer` / `hitconfirm` / `def` / `hp` / `armor` / `seed`）。规格见 [`docs/engineering/TEST_SCENES.md`](docs/engineering/TEST_SCENES.md)。
+
+### 无头运行战斗实验室测试
+
+```powershell
+godot --headless --path . --script res://tests/lab/combat_lab_tests.gd
+```
+
+覆盖三个工位的存在与切换、玩家站位对齐、`lab` 命令白名单分发、伤害分项（基础 × 攻击 × 暴击 × 目标防御）与暴击倍率只作用一次、离开工位重置、走出对练台清场，以及玩家倒下后工位仍可继续使用。
+
 ## 当前原型操作
 
 - **键鼠**：A/D 移动，Space 跳跃/二段跳，J 或鼠标左键攻击，Shift 闪避，E 拾取地面物品，1/2/3 使用消耗品，Esc 暂停。
@@ -102,6 +120,8 @@ godot --path . -- --debug
 ```
 
 `--` 后的 `--debug` 是传给游戏的用户参数，可在启动时默认显示调试栏；`--input-debug` 仍兼容。按 F9 可折叠/展开右侧栏。命令示例：`help` 查看命令、`status` 查看模块状态、`input` / `combat` 查看快照、`clear` 清空本次运行日志、`close` 折叠调试栏。PowerShell 可从仓库根目录执行；个人 Godot 安装路径不得写入仓库文档或脚本。
+
+调试模块本身不认识具体玩法：场景可以调用 `register_section()` 注册自己的诊断分区、调用 `register_command()` 注册自己的命令，模块只负责渲染与转发。战斗实验室据此注册了 `lab` 分区与 `lab` 命令，见 [`docs/engineering/TEST_SCENES.md`](docs/engineering/TEST_SCENES.md)。
 
 ## 开始开发前
 

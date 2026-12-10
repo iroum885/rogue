@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="CharacterDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/character/character_definition.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"character.lab.dummy"
+display_name = "训练木桩"
+faction = &"dummy"
+max_health = 100
+attack_power = 1.0
+defense = 0.0
+crit_chance = 0.0
+crit_damage = 1.5
+move_speed = 0.0
+jump_velocity = 0.0
+knockback_resistance = 0.0
+stun_resistance = 0.0
+base_knockback_sec = 0.45
+base_launch_sec = 0.45
+base_knockdown_sec = 0.55
+tags = Array[StringName]([&"lab", &"dummy"])

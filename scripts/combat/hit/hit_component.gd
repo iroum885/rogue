@@ -101,11 +101,24 @@ func receive_hit(info: HitInfo) -> HitOutcome:
 	# the receiving side never needs a second random source.
 	outcome.is_crit = info.is_crit
 
+	# get_damage() already carries the critical multiplier, so it must not be
+	# applied a second time here: a critical hit is worth one multiplier,
+	# not its square.
 	var damage := info.get_damage()
-	if outcome.is_crit:
-		damage *= info.crit_multiplier
 	damage *= snapshot.damage_taken_multiplier
 	var amount := maxi(int(round(damage)), 1)
+
+	# The breakdown is produced here so the combat code stays the single
+	# authority for the damage formula.
+	var breakdown := DamageBreakdown.new()
+	breakdown.base_damage = info.base_damage
+	breakdown.attacker_multiplier = info.damage_multiplier
+	breakdown.crit_multiplier = info.crit_multiplier if outcome.is_crit else 1.0
+	breakdown.target_multiplier = snapshot.damage_taken_multiplier
+	breakdown.raw_damage = damage
+	breakdown.final_damage = amount
+	breakdown.is_crit = outcome.is_crit
+	outcome.damage_breakdown = breakdown
 
 	var applied := 0
 	if health != null:

@@ -85,6 +85,13 @@ DebugView DebugView   DebugView       DebugView
 
 ## 5. 工具注册与数据契约
 
+场景可以自己把工具注册进来，模块只提供通用能力，不认识具体玩法：
+
+- `register_section(domain, title)`：注册一个诊断分区，模块按注册顺序渲染；未注册就写入的分区会自动补一个标题，不会静默丢数据。
+- `register_command(name, handler, usage)`：注册一条命令。模块把整行命令原文交给 `handler`，并把返回的文本打印到终端；命令名以首词匹配，因此 `lab goto damage` 会转交给 `lab` 的处理器。
+
+已有的战斗实验室（见 `docs/engineering/TEST_SCENES.md`）就是按这套接口接入的：模块里没有一行实验室知识。
+
 建议每个 DebugView 声明：
 
 - 稳定工具 ID，如 `debug.input`、`debug.combat`。
@@ -182,6 +189,8 @@ scenes/debug/
 | Combat/AI 诊断快照与事件接入 | `scenes/combat/side_scroller_demo.gd` | 已实现：角色 HP/行为/攻击阶段/当前招式/命中框、波次与敌人数量；状态切换/攻击/命中/闪避事件 |
 | Input 诊断快照 | `scripts/input/input_router.gd::get_debug_snapshot()` | 已实现：设备/ID/焦点、逻辑移动与瞄准、摇杆原值、死区、动作状态 |
 | 输入演示场景调试集成 | `scenes/input_demo/input_demo.gd` | 已迁移到 DebugModule，删除独立 F3 面板和单独参数解析 |
+| 通用注册能力：`register_section()` / `register_command()` | `scripts/debug/debug_module.gd` | 已实现：场景可注册自己的诊断分区与命令，模块只渲染与转发，不含任何场景知识 |
+| 战斗实验室的 `lab` 分区与 `lab` 命令 | `tests/scenes/combat_lab.gd` | 已实现：注册分区与白名单调参命令；规格见 `docs/engineering/TEST_SCENES.md` |
 | 通用 Autoload/注册表、Release 构建隔离、更多领域视图 | — | 未实现 |
 
 当前测试覆盖导入、状态/战斗组件和场景战斗集成；DebugModule 的桌面 F9 交互和同窗布局需人工目视确认。主程序通过 `scenes/boot/debuggable_game.tscn` 将游戏场景渲染到按设计比例缩放的 SubViewport，并在同一个 OS 窗口中显示调试终端侧栏；隐藏侧栏会移除整列占位，让游戏区域铺满窗口。单独运行战斗/输入演示场景时，场景会复用已有模块；没有外层壳时自动退化为右侧叠加层侧栏。

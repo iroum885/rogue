@@ -28,6 +28,7 @@
 | 美术/音频/字体需求、占位几何、替换资产、导入或生成资源 | `docs/production/ART_ASSET_CATALOG.md`、`docs/production/ASSETS_AND_LICENSES.md` | `docs/engineering/REPOSITORY_STRUCTURE.md` |
 | 输入模块设计、键鼠/手柄动作映射、设备行为、输入重绑定 | `docs/gameplay/INPUT_MODULE.md`、`docs/engineering/PLATFORM_AND_INPUT.md` | `docs/PROJECT_DECISIONS.md`、`docs/engineering/ARCHITECTURE.md`、相关 ADR |
 | 项目级调试模块、工具注册、全局调试HUD/参数/快捷键 | `docs/engineering/DEBUG_MODULE.md`、`docs/engineering/DEBUG_TOOLS.md` | 被调试业务模块的诊断数据契约与 `docs/engineering/TESTING_AND_ACCEPTANCE.md` |
+| 测试场景、战斗实验室、工位设计、运行时调参命令 | `docs/engineering/TEST_SCENES.md` | `docs/engineering/DEBUG_MODULE.md`、`docs/gameplay/HIT_AND_ATTACK.md`、`docs/engineering/TESTING_AND_ACCEPTANCE.md` |
 | 存档、设置持久化或迁移 | `docs/engineering/SAVE_COMPATIBILITY.md` | `docs/agent/WORKFLOW.md`（高风险审批） |
 | Git、分支、PR、合并 | `docs/engineering/GIT_AND_REVIEW.md` | `docs/agent/WORKFLOW.md` |
 | 新增/修改测试、修 bug 或做验收 | `docs/engineering/TESTING_AND_ACCEPTANCE.md` | 相关领域规则、任务验收条件 |
@@ -47,6 +48,7 @@
 - `docs/engineering/SAVE_COMPATIBILITY.md`：存档位置、版本、迁移与安全策略。
 - `docs/engineering/GIT_AND_REVIEW.md`：忽略规则、分支、提交、PR 和合并要求。
 - `docs/engineering/TESTING_AND_ACCEPTANCE.md`：验证策略、最低门槛和完成定义。
+- `docs/engineering/TEST_SCENES.md`：战斗测试场景（实验室）规格——三工位布局、白名单调参命令、伤害分项显示与实现约定。
 - `docs/engineering/DECISIONS.md`：ADR 规则和决策索引。
 - `docs/engineering/DEBUG_MODULE.md`、`DEBUG_TOOLS.md`：服务全项目的调试模块设计与通用调试工具规范。
 - `docs/production/ART_ASSET_CATALOG.md`：几何占位、美术资产需求清单、稳定资产 ID 与替换验收记录。

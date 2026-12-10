@@ -15,6 +15,9 @@ var info: HitInfo = null
 ## Damage actually removed from the target's health.
 var final_damage: int = 0
 var is_crit: bool = false
+## The terms that produced the damage. Null when the hit was ignored before
+## any damage was calculated.
+var damage_breakdown: DamageBreakdown = null
 ## True when the hit changed the target's behaviour state.
 var behavior_interrupted: bool = false
 ## True when the target died from this hit.
