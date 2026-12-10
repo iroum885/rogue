@@ -93,7 +93,7 @@ godot --headless --path . --script res://tests/combat/attack_range_visualizer_te
 godot --headless --path . --script res://tests/combat/movement_cancel_tests.gd
 ```
 
-走真实玩家场景与真实输入路径，覆盖移动打断攻击：前摇与后摇里新的移动意图取消攻击且移动状态不被覆盖、生效期移动打不断攻击（优先级拒绝）、攻击启动时已按住方向键不会被当帧取消、`LOCK` 策略仍然独占身体。
+走真实玩家场景与真实输入路径，覆盖移动打断攻击：前摇与后摇里按住方向键立即取消攻击且移动状态不被覆盖、生效期移动打不断攻击（优先级拒绝）且身体仍被独占、起手时已按住方向键则攻击当帧被取消、`LOCK` 策略仍然独占身体。
 
 ### 运行战斗实验室
 

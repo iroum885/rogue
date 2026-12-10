@@ -107,7 +107,7 @@ func _physics_process(delta: float) -> void:
 	# The intent is tracked from the raw input, before the attack locks the
 	# body.  A lock would otherwise look like "the player stopped moving",
 	# and the unlock would look like a fresh movement request.
-	var move_started := _track_move_intent(raw_move_axis)
+	_track_move_intent(raw_move_axis)
 
 	var movement_locked := attack_component.is_locking_movement()
 	var move_axis := raw_move_axis
@@ -166,26 +166,23 @@ func _physics_process(delta: float) -> void:
 	var attack_started := attack_running and not _attack_active
 	_attack_active = attack_running
 
-	_update_behavior_state(move_axis, move_started, jump_pressed, attack_started)
+	_update_behavior_state(move_axis, jump_pressed, attack_started)
 	move_and_slide()
 
 
-## Tracks the movement intent and reports whether the player started moving
-## this frame.
+## Tracks whether the player holds a movement direction.
 ##
-## The edge matters for the attack: 移动 outranks 准备, so a single request
-## cancels a cancellable attack.  Without the edge an attack that starts
-## while the player already holds a direction would be cancelled on its very
-## first frame and could never play at all.
-func _track_move_intent(raw_move_axis: float) -> bool:
+## The flag is what the attack listens to: 准备 (the wind-up and the recovery)
+## hands the body back as soon as a direction is held.  The band between
+## MOVE_THRESHOLD and MOVE_INTENT_RELEASE keeps a resting analog stick that
+## wobbles around the limit from flickering the intent.
+func _track_move_intent(raw_move_axis: float) -> void:
 	var magnitude := absf(raw_move_axis)
-	var was_active := _move_intent_active
 	if _move_intent_active:
 		if magnitude < MOVE_INTENT_RELEASE:
 			_move_intent_active = false
 	elif magnitude > MOVE_THRESHOLD:
 		_move_intent_active = true
-	return _move_intent_active and not was_active
 
 
 ## Turns the quick slot shortcuts into consumable uses. The slot index is the
@@ -204,14 +201,14 @@ func _handle_quick_slot_input() -> void:
 ## 受击 or 倒地 is never overwritten by walking or falling. 待机 is written only
 ## as the fallback after our own movement state, never as a blanket reset.
 ##
-## A cancellable attack (CANCEL policy) yields to a *new* movement intent.
-## 移动 outranks 准备, so one request ends the attack, and the attack hands
-## the body over without writing a state of its own. The request has to be a
-## new one though: an attack that starts while the player already holds a
-## direction would otherwise be cancelled on its first frame and could never
-## play at all.
+## A cancellable attack (CANCEL policy) sits in 准备 during the wind-up and
+## during the recovery. 移动 outranks 准备, so a movement intent ends the
+## attack: while 准备 is the current state, a direction that is held down is
+## a live request to move, and the attack hands the body back at once.
 func _update_behavior_state(
-	move_axis: float, move_started: bool, jump_pressed: bool, attack_started: bool
+	move_axis: float,
+	jump_pressed: bool,
+	attack_started: bool
 ) -> void:
 	var kind := state_component.get_behavior_kind()
 	match kind:
@@ -220,16 +217,18 @@ func _update_behavior_state(
 			# Somebody with higher priority owns the body; do not fight it.
 			return
 	if attack_component.is_cancellable():
-		# The attack is in a phase that yields to movement. A request that
-		# shares the frame with the attack press is not one, so the attack
-		# gets that frame to start.
-		if not attack_started:
-			if move_started:
-				state_component.interrupt(BehaviorState.Kind.MOVE)
-				return
-			if jump_pressed:
-				state_component.interrupt(BehaviorState.Kind.JUMP)
-				return
+		# The attack is in 准备: the wind-up or the recovery.  A direction
+		# that is held down means the player is asking to move, so the
+		# attack gives the body back at once.
+		if _move_intent_active:
+			state_component.interrupt(BehaviorState.Kind.MOVE)
+			return
+		# The jump is a one-shot press, not a held key.  It yields to the
+		# attack on the frame that starts it, so an attack and a jump
+		# pressed together do not throw each other away.
+		if jump_pressed and not attack_started:
+			state_component.interrupt(BehaviorState.Kind.JUMP)
+			return
 		# The attack keeps the behaviour state while it runs, so the
 		# airborne fallback below must not steal it.
 		return

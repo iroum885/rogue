@@ -10,11 +10,11 @@ extends SceneTree
 ##
 ## The checks below drive the real player scene through the real input path
 ## and pin down the contract:
-## - a new movement intent cancels an attack in wind-up and in recovery;
+## - a held movement direction cancels an attack in the wind-up and in the
+##   recovery, because both phases sit in 准备 and 移动 outranks 准备;
 ## - the active phase stays uncancellable, because 攻击 outranks 移动;
-## - an attack that starts while the player already holds a direction is not
-##   cancelled on its first frame, so holding a direction and attacking
-##   still works;
+## - an attack that starts while the player already holds a direction is
+##   cancelled right away, so the wind-up never runs;
 ## - the LOCK policy still keeps the attack in charge of the body.
 ##
 ## Run from the repository root:
@@ -179,9 +179,11 @@ func _run() -> void:
 	await _test_recovery_cancel()
 	await _test_active_phase_keeps_the_attack()
 	await _test_attack_started_while_holding_a_direction()
+	await _test_held_direction_cancels_the_recovery()
+	await _test_recovery_runs_on_without_a_direction()
 	await _test_lock_policy_keeps_the_attack()
 	await _test_body_ownership_per_phase()
-	await _test_body_keeps_walking_in_the_windup()
+	await _test_held_direction_ends_the_windup()
 
 	_finish()
 
@@ -242,6 +244,7 @@ func _test_active_phase_keeps_the_attack() -> void:
 		"the attack reached the active phase"
 	)
 	_check(not _attack.is_cancellable(), "the active phase cannot be displaced")
+	var active_x := _player.global_position.x
 	_press_move()
 	await _wait_frames(3)
 	_check(
@@ -252,11 +255,20 @@ func _test_active_phase_keeps_the_attack() -> void:
 		_state.get_behavior_kind() == BehaviorState.Kind.ATTACK,
 		"the active phase keeps the behaviour state"
 	)
+	_check(
+		absf(_player.global_position.x - active_x) < 1.0,
+		"the active phase roots the body even while a direction is held"
+	)
 	_release_move()
 	await _wait_frames(2)
 
 
-## An attack that starts while the player holds a direction still plays.
+## An attack that starts while the player holds a direction is cancelled at
+## once.
+##
+## The wind-up sits in 准备, and a direction that is held down means the
+## player is asking to move, so the attack hands the body back immediately
+## instead of running a wind-up the player did not ask for.
 func _test_attack_started_while_holding_a_direction() -> void:
 	await _reset_attack()
 	_press_move()
@@ -268,24 +280,80 @@ func _test_attack_started_while_holding_a_direction() -> void:
 	await _start_attack()
 	await _wait_frames(2)
 	_check(
-		_attack.phase == AttackComponent.Phase.WINDUP,
-		"the attack started while the player holds a direction"
+		_attack.phase == AttackComponent.Phase.IDLE,
+		"an attack that starts while a direction is held is cancelled at once"
 	)
 	_check(
-		_state.get_behavior_kind() == BehaviorState.Kind.READY,
-		"the attack owns the behaviour state while it runs"
+		_state.get_behavior_kind() == BehaviorState.Kind.MOVE,
+		"the movement state survives the cancelled attack"
 	)
-	# A new movement intent still ends the attack.
 	_release_move()
 	await _wait_frames(2)
+
+
+## A direction that is held through the active phase cancels the recovery as
+## soon as the recovery begins.
+##
+## The active phase roots the character, so a held direction cannot become a
+## movement request while it runs.  When the recovery starts the player is
+## still asking to move, so the attack has to give the body back right away
+## instead of keeping it for the whole recovery.
+func _test_held_direction_cancels_the_recovery() -> void:
+	await _reset_attack()
+	await _start_attack()
+	_check(
+		await _wait_for_phase(AttackComponent.Phase.ACTIVE),
+		"the attack reached the active phase"
+	)
+	# The direction is pressed while the active phase owns the body, so the
+	# attack itself survives it.
 	_press_move()
-	await _wait_frames(2)
+	await _wait_frames(3)
+	_check(
+		_attack.phase == AttackComponent.Phase.ACTIVE,
+		"the active phase keeps the attack while a direction is held"
+	)
+	var frames := 0
+	while _attack.phase == AttackComponent.Phase.ACTIVE and frames < 120:
+		await physics_frame
+		_tick()
+		frames += 1
+	# The recovery is 准备 as well, so it has to end in the very frame it
+	# starts instead of running out its full length.
+	var recovery_frames := 0
+	while _attack.phase == AttackComponent.Phase.RECOVERY and recovery_frames < 120:
+		await physics_frame
+		_tick()
+		recovery_frames += 1
 	_check(
 		_attack.phase == AttackComponent.Phase.IDLE,
-		"a new movement intent cancels the running attack"
+		"a held direction cancels the recovery as soon as it begins"
+	)
+	_check(
+		recovery_frames <= 1,
+		"the recovery did not run its full length"
+	)
+	_check(
+		_state.get_behavior_kind() == BehaviorState.Kind.MOVE,
+		"the player is walking again after the cancelled recovery"
 	)
 	_release_move()
 	await _wait_frames(2)
+
+
+## Without a direction the recovery keeps the body until it ends.
+func _test_recovery_runs_on_without_a_direction() -> void:
+	await _reset_attack()
+	await _start_attack()
+	_check(
+		await _wait_for_phase(AttackComponent.Phase.RECOVERY),
+		"the attack reached the recovery"
+	)
+	await _wait_frames(4)
+	_check(
+		_attack.phase == AttackComponent.Phase.RECOVERY,
+		"the recovery runs on when no direction is held"
+	)
 
 
 ## The LOCK policy keeps the attack in charge of the body.
@@ -333,33 +401,26 @@ func _test_body_ownership_per_phase() -> void:
 	await _reset_attack()
 
 
-## The body keeps walking during a CANCEL wind-up and roots in the active
-## phase, so holding a direction and attacking is usable.
-func _test_body_keeps_walking_in_the_windup() -> void:
+## The body keeps walking after a wind-up that a held direction ended, and
+## the wind-up itself never gets to run.
+func _test_held_direction_ends_the_windup() -> void:
 	await _reset_attack()
 	_press_move()
 	await _wait_frames(3)
 	var start_x := _player.global_position.x
 	await _start_attack()
 	await _wait_frames(3)
-	var windup_x := _player.global_position.x
 	_check(
-		windup_x > start_x + 1.0,
-		"the body keeps walking during the CANCEL wind-up"
+		_attack.phase == AttackComponent.Phase.IDLE,
+		"a held direction ends the wind-up"
 	)
 	_check(
-		_attack.phase == AttackComponent.Phase.WINDUP,
-		"the attack survived the walk"
+		_player.global_position.x > start_x + 1.0,
+		"the body keeps walking after the cancelled wind-up"
 	)
 	_check(
-		await _wait_for_phase(AttackComponent.Phase.ACTIVE),
-		"the attack reached the active phase"
-	)
-	var active_x := _player.global_position.x
-	await _wait_frames(4)
-	_check(
-		absf(_player.global_position.x - active_x) < 1.0,
-		"the active phase roots the body"
+		_state.get_behavior_kind() == BehaviorState.Kind.MOVE,
+		"the movement state survives the cancelled wind-up"
 	)
 	_release_move()
-	await _reset_attack()
+	await _wait_frames(2)
