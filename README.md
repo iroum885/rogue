@@ -14,6 +14,7 @@
 ## 当前状态
 
 - 游戏：已有 2D 横板动作肉鸽基础可玩切片，包含移动、二段跳、近战、闪避、敌人波次和生命 HUD；不代表完整内容、局外成长或随机房间生成已完成。
+- 状态模块：已实现每角色一个的状态实例（行为状态打断/改变、技能状态施加/消除、属性状态百分比增减与三类查询），尚未挂接到玩家与敌人；规格见 [`docs/gameplay/STATE_MODULE.md`](docs/gameplay/STATE_MODULE.md)。
 - 工程：Godot 4.7.2 初始工程与输入原型已建立；当前启动主场景为横板战斗骨架。
 - Steam：计划发售平台（已确认）；发行日期、商店页、Steamworks 功能与交付流程：待规划。
 - Godot：初版工程锁定 4.7.2；渲染器、分辨率、测试框架、CI、导出配置及目标操作系统仍待确认。
@@ -46,6 +47,14 @@ godot --headless --editor --path . --quit
 ```powershell
 godot --headless --path . --quit-after 3
 ```
+
+### 无头运行状态模块测试
+
+```powershell
+godot --headless --path . --script res://tests/state/state_module_tests.gd
+```
+
+该脚本以退出码 0 表示全部通过、1 表示存在失败用例；当前覆盖行为状态打断优先级、霸体免打断、圣洁与污垢互斥、属性百分比叠加与三类查询。
 
 ## 当前原型操作
 
