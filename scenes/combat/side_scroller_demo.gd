@@ -34,6 +34,12 @@ var _debug_module: DebugModule
 var _debug_sample_elapsed: float = 0.0
 
 
+## Receives the debug module owned by the application shell. Called before
+## this scene enters the tree so the scene never creates a second module.
+func set_debug_module(module: DebugModule) -> void:
+	_debug_module = module
+
+
 func _ready() -> void:
 	player.position = PLAYER_START
 	player.died.connect(_on_player_died)
@@ -44,9 +50,13 @@ func _ready() -> void:
 	gamepad_status_label.text = "调试诊断：按 F9 打开 / 关闭"
 	_pause_overlay = $CanvasLayer/PauseOverlay
 	get_tree().paused = false
-	_debug_module = DebugModule.new()
-	_debug_module.name = "DebugModule"
-	add_child(_debug_module)
+	if _debug_module == null:
+		_debug_module = DebugModule.find_in_tree(get_tree())
+	if _debug_module == null:
+		_debug_module = DebugModule.new()
+		_debug_module.name = "DebugModule"
+		add_child(_debug_module)
+		_debug_module.ensure_overlay_sidebar()
 	_debug_module.record_event("Combat scene ready")
 	player.input_router.active_device_changed.connect(_on_debug_device_changed)
 	player.hit_component.hit_received.connect(_on_player_hit_received)

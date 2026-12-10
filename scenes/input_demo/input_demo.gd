@@ -22,9 +22,12 @@ var _debug_sample_elapsed: float = 0.0
 
 func _ready() -> void:
 	input_router.active_device_changed.connect(_on_active_device_changed)
-	_debug_module = DebugModule.new()
-	_debug_module.name = "DebugModule"
-	add_child(_debug_module)
+	_debug_module = DebugModule.find_in_tree(get_tree())
+	if _debug_module == null:
+		_debug_module = DebugModule.new()
+		_debug_module.name = "DebugModule"
+		add_child(_debug_module)
+		_debug_module.ensure_overlay_sidebar()
 	_refresh_hints()
 
 

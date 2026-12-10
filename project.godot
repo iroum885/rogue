@@ -5,7 +5,7 @@ config_version=5
 [application]
 
 config/name="PC 2D Action Roguelike"
-run/main_scene="res://scenes/combat/side_scroller_demo.tscn"
+run/main_scene="res://scenes/boot/debuggable_game.tscn"
 
 [input]
 

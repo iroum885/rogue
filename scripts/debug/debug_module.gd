@@ -1,39 +1,44 @@
 class_name DebugModule
 extends Node
 
-## Project-level, scene-local debug HUD.
-##
-## This initial implementation is attached to the combat scene rather than
-## registered as an Autoload: it owns the F9 switch, UI visibility, low-rate
-## snapshot refresh and a bounded in-memory event buffer. Gameplay systems
-## provide their own diagnostic snapshots; this module only presents them.
-##
-## The panel is read-only and uses mouse_filter IGNORE so opening it never
-## consumes gameplay input or changes pause/focus state.
+## Scene-local debug console embedded in the main game window.
+## Gameplay systems provide immutable diagnostic snapshots; this module only
+## presents them and accepts a small allow-list of read-only commands.
 
-const MAX_EVENTS: int = 80
-const DISPLAY_EVENTS: int = 12
+const MAX_EVENTS: int = 120
+const DISPLAY_EVENTS: int = 80
 const REFRESH_INTERVAL_SEC: float = 0.20
 const TOGGLE_KEY: Key = KEY_F9
+const SIDEBAR_WIDTH: float = 420.0
+const GROUP_NAME: StringName = &"debug_module"
+const EMPTY_SNAPSHOT: String = "No diagnostics registered."
 
 var is_open: bool = false
 var _refresh_elapsed: float = 0.0
 var _events: Array[String] = []
 var _snapshot_sections: Dictionary = {}
-
-var _canvas_layer: CanvasLayer
 var _panel: PanelContainer
-var _input_text: RichTextLabel
-var _combat_text: RichTextLabel
-var _events_text: RichTextLabel
+var _sidebar_host: Control
+var _terminal_text: RichTextLabel
+var _diagnostics_text: RichTextLabel
+var _command_input: LineEdit
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	_build_hud()
+	add_to_group(GROUP_NAME)
 	var user_args := OS.get_cmdline_user_args()
 	if user_args.has("--debug") or user_args.has("--debug-combat") or user_args.has("--input-debug"):
 		set_open(true)
+
+
+## Returns the debug module that owns the in-window sidebar, if any.
+## Gameplay scenes use this instead of creating a second module, so F9 is
+## handled exactly once per run.
+static func find_in_tree(tree: SceneTree) -> DebugModule:
+	if tree == null:
+		return null
+	return tree.get_first_node_in_group(GROUP_NAME) as DebugModule
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -52,12 +57,60 @@ func _process(delta: float) -> void:
 	_refresh_text()
 
 
+func mount_sidebar(parent: Control) -> void:
+	if _panel != null:
+		_panel.queue_free()
+	_sidebar_host = parent
+	_panel = _build_console(parent)
+	_apply_open_state()
+
+
+func attach_sidebar(parent: Control) -> void:
+	mount_sidebar(parent)
+
+
+## Standalone scenes (run directly with F6 or as main scene) have no shell to
+## host the sidebar. This gives them the same sidebar as a right-anchored
+## overlay so debug tooling keeps working without the combined layout.
+func ensure_overlay_sidebar() -> void:
+	if _sidebar_host != null:
+		return
+	var layer := CanvasLayer.new()
+	layer.name = "DebugSidebarLayer"
+	layer.layer = 100
+	layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(layer)
+
+	var host := VBoxContainer.new()
+	host.name = "DebugSidebarHost"
+	host.anchor_left = 1.0
+	host.anchor_right = 1.0
+	host.anchor_top = 0.0
+	host.anchor_bottom = 1.0
+	host.offset_left = -SIDEBAR_WIDTH
+	host.offset_right = 0.0
+	host.offset_top = 0.0
+	host.offset_bottom = 0.0
+	layer.add_child(host)
+	mount_sidebar(host)
+
+
 func set_open(open: bool) -> void:
 	is_open = open
-	if _panel != null:
-		_panel.visible = open
+	_apply_open_state()
 	if open:
 		_refresh_text()
+		if _command_input != null:
+			_command_input.grab_focus()
+
+
+## Hiding the sidebar host (not just the panel) lets the HBoxContainer hand the
+## released width back to the game area, so the game fills the whole window.
+func _apply_open_state() -> void:
+	if _sidebar_host != null:
+		_sidebar_host.visible = is_open
+	if _panel != null:
+		_panel.visible = is_open
 
 
 func toggle() -> void:
@@ -74,106 +127,147 @@ func set_snapshot(domain: StringName, lines: Array[String]) -> void:
 	_snapshot_sections[domain] = lines.duplicate()
 
 
-## Records only low-frequency events into a fixed-capacity ring buffer.
+## Records only low-frequency events into a fixed-capacity in-memory buffer.
 ## No console or disk logging is performed.
 func record_event(message: String) -> void:
 	var elapsed_sec := float(Time.get_ticks_msec()) / 1000.0
-	var time_text := "%.1f" % elapsed_sec
-	_events.append("[%ss] %s" % [time_text, message])
+	_events.append("[%08.2f] %s" % [elapsed_sec, message])
 	while _events.size() > MAX_EVENTS:
 		_events.pop_front()
+	if is_open:
+		_refresh_terminal()
 
 
-func _build_hud() -> void:
-	_canvas_layer = CanvasLayer.new()
-	_canvas_layer.name = "DebugCanvasLayer"
-	_canvas_layer.layer = 100
-	_canvas_layer.process_mode = Node.PROCESS_MODE_ALWAYS
-	add_child(_canvas_layer)
-
-	_panel = PanelContainer.new()
-	_panel.name = "DebugWindow"
-	_panel.visible = false
-	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_panel.anchor_left = 0.02
-	_panel.anchor_top = 0.10
-	_panel.anchor_right = 0.53
-	_panel.anchor_bottom = 0.88
-	_panel.offset_left = 0.0
-	_panel.offset_top = 0.0
-	_panel.offset_right = 0.0
-	_panel.offset_bottom = 0.0
-	_canvas_layer.add_child(_panel)
+func _build_console(parent: Control) -> PanelContainer:
+	var panel := PanelContainer.new()
+	panel.name = "DebugSidebar"
+	panel.custom_minimum_size = Vector2(SIDEBAR_WIDTH, 0)
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var panel_style := StyleBoxFlat.new()
+	panel_style.bg_color = Color("111821")
+	panel_style.border_color = Color("34475a")
+	panel_style.set_border_width_all(1)
+	panel.add_theme_stylebox_override("panel", panel_style)
+	parent.add_child(panel)
 
 	var margin := MarginContainer.new()
 	margin.add_theme_constant_override("margin_left", 14)
 	margin.add_theme_constant_override("margin_top", 12)
 	margin.add_theme_constant_override("margin_right", 14)
 	margin.add_theme_constant_override("margin_bottom", 12)
-	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_panel.add_child(margin)
+	panel.add_child(margin)
 
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 8)
-	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	margin.add_child(column)
 
+	var header := HBoxContainer.new()
+	column.add_child(header)
 	var title := Label.new()
-	title.text = "DEBUG MODULE  |  F9：关闭  |  只读诊断"
-	title.add_theme_font_size_override("font_size", 19)
-	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.add_child(title)
+	title.text = "DEBUG CONSOLE"
+	title.add_theme_font_size_override("font_size", 18)
+	title.add_theme_color_override("font_color", Color("d8e6f3"))
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(title)
+	var toggle_hint := Label.new()
+	toggle_hint.text = "F9 隐藏"
+	toggle_hint.add_theme_font_size_override("font_size", 12)
+	toggle_hint.add_theme_color_override("font_color", Color("8294a5"))
+	header.add_child(toggle_hint)
+
+	var subtitle := Label.new()
+	subtitle.text = "● LIVE  |  日志仅保存在本次运行内存中"
+	subtitle.add_theme_font_size_override("font_size", 12)
+	subtitle.add_theme_color_override("font_color", Color("72d6a0"))
+	column.add_child(subtitle)
 
 	var divider := HSeparator.new()
-	divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(divider)
 
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.add_child(scroll)
+	var terminal_heading := Label.new()
+	terminal_heading.text = "SERIAL OUTPUT  ·  最近事件"
+	terminal_heading.add_theme_font_size_override("font_size", 13)
+	column.add_child(terminal_heading)
 
-	var content := VBoxContainer.new()
-	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	content.add_theme_constant_override("separation", 8)
-	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	scroll.add_child(content)
+	var terminal_frame := PanelContainer.new()
+	terminal_frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	terminal_frame.custom_minimum_size = Vector2(0, 250)
+	var terminal_style := StyleBoxFlat.new()
+	terminal_style.bg_color = Color("080d12")
+	terminal_style.border_color = Color("263746")
+	terminal_style.set_border_width_all(1)
+	terminal_frame.add_theme_stylebox_override("panel", terminal_style)
+	column.add_child(terminal_frame)
 
-	_input_text = _make_section(content, "INPUT")
-	_combat_text = _make_section(content, "COMBAT / AI")
-	_events_text = _make_section(content, "RECENT EVENTS (bounded, memory only)")
+	_terminal_text = RichTextLabel.new()
+	_terminal_text.bbcode_enabled = false
+	_terminal_text.fit_content = false
+	_terminal_text.scroll_active = true
+	_terminal_text.selection_enabled = true
+	_terminal_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_terminal_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_terminal_text.add_theme_font_size_override("normal_font_size", 13)
+	_terminal_text.add_theme_color_override("default_color", Color("a9c5d8"))
+	terminal_frame.add_child(_terminal_text)
 
+	var diagnostics_heading := Label.new()
+	diagnostics_heading.text = "SNAPSHOTS  ·  INPUT / COMBAT"
+	diagnostics_heading.add_theme_font_size_override("font_size", 13)
+	column.add_child(diagnostics_heading)
+	_diagnostics_text = RichTextLabel.new()
+	_diagnostics_text.bbcode_enabled = false
+	_diagnostics_text.fit_content = false
+	_diagnostics_text.scroll_active = true
+	_diagnostics_text.custom_minimum_size = Vector2(0, 105)
+	_diagnostics_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_diagnostics_text.add_theme_font_size_override("normal_font_size", 12)
+	_diagnostics_text.add_theme_color_override("default_color", Color("c4d2df"))
+	column.add_child(_diagnostics_text)
 
-func _make_section(parent: VBoxContainer, title: String) -> RichTextLabel:
-	var label := Label.new()
-	label.text = title
-	label.add_theme_font_size_override("font_size", 15)
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	parent.add_child(label)
+	var command_row := HBoxContainer.new()
+	command_row.add_theme_constant_override("separation", 6)
+	column.add_child(command_row)
+	var prompt := Label.new()
+	prompt.text = ">"
+	prompt.add_theme_color_override("font_color", Color("72d6a0"))
+	command_row.add_child(prompt)
+	_command_input = LineEdit.new()
+	_command_input.placeholder_text = "命令（help 查看白名单）"
+	_command_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_command_input.clear_button_enabled = true
+	_command_input.text_submitted.connect(_on_command_submitted)
+	command_row.add_child(_command_input)
 
-	var text := RichTextLabel.new()
-	text.bbcode_enabled = false
-	text.fit_content = true
-	text.scroll_active = false
-	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	text.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	parent.add_child(text)
-	return text
+	var footer := Label.new()
+	footer.text = "help · clear · status · input · combat · close"
+	footer.add_theme_font_size_override("font_size", 11)
+	footer.add_theme_color_override("font_color", Color("8294a5"))
+	column.add_child(footer)
+	return panel
 
 
 func _refresh_text() -> void:
-	if _input_text == null:
+	_refresh_terminal()
+	if _diagnostics_text == null:
 		return
-	_input_text.text = _join_section(&"input", "No input diagnostics registered.")
-	_combat_text.text = _join_section(&"combat", "No combat diagnostics registered.")
+	var input_text := _join_section(&"input", "No input diagnostics registered.")
+	var combat_text := _join_section(&"combat", "No combat diagnostics registered.")
+	_diagnostics_text.text = "INPUT\n%s\n\nCOMBAT / AI\n%s" % [input_text, combat_text]
+
+
+func _refresh_terminal() -> void:
+	if _terminal_text == null:
+		return
 	if _events.is_empty():
-		_events_text.text = "No recent events."
-	else:
-		var start_index := maxi(_events.size() - DISPLAY_EVENTS, 0)
-		var recent: Array[String] = []
-		for index in range(start_index, _events.size()):
-			recent.append(_events[index])
-		_events_text.text = "\n".join(recent)
+		_terminal_text.text = "Waiting for events..."
+		return
+	var start_index := maxi(_events.size() - DISPLAY_EVENTS, 0)
+	var recent: Array[String] = []
+	for index in range(start_index, _events.size()):
+		recent.append(_events[index])
+	_terminal_text.text = "\n".join(recent)
+	_terminal_text.scroll_to_line(_terminal_text.get_line_count())
 
 
 func _join_section(domain: StringName, empty_text: String) -> String:
@@ -184,3 +278,51 @@ func _join_section(domain: StringName, empty_text: String) -> String:
 	for line in lines:
 		result.append(str(line))
 	return "\n".join(result)
+
+
+func _on_command_submitted(raw_command: String) -> void:
+	var command := raw_command.strip_edges().to_lower()
+	_command_input.clear()
+	if command.is_empty():
+		return
+	var elapsed_sec := float(Time.get_ticks_msec()) / 1000.0
+	_events.append("[%08.2f] > %s" % [elapsed_sec, command])
+	while _events.size() > MAX_EVENTS:
+		_events.pop_front()
+	var response := _execute_command(command)
+	if not response.is_empty():
+		_append_command_response(response)
+	_refresh_text()
+	if is_open:
+		_command_input.grab_focus()
+
+
+func _execute_command(command: String) -> String:
+	match command:
+		"help":
+			return "Commands: help, clear, status, input, combat, close. Read-only; no script or shell execution."
+		"clear":
+			_events.clear()
+			return "[system] terminal buffer cleared"
+		"status":
+			var domains: Array[String] = []
+			for domain in _snapshot_sections.keys():
+				domains.append(str(domain))
+			var domain_text := ", ".join(domains) if not domains.is_empty() else "none"
+			return "Debug sidebar: %s | snapshots: %s" % ["open" if is_open else "hidden", domain_text]
+		"input":
+			return "INPUT\n%s" % _join_section(&"input", EMPTY_SNAPSHOT)
+		"combat":
+			return "COMBAT / AI\n%s" % _join_section(&"combat", EMPTY_SNAPSHOT)
+		"close":
+			set_open(false)
+			return "[system] debug sidebar hidden"
+		_:
+			return "[error] unknown command: %s (type help)" % command
+
+
+func _append_command_response(message: String) -> void:
+	for line in message.split("\n"):
+		_events.append("           %s" % line)
+	while _events.size() > MAX_EVENTS:
+		_events.pop_front()
