@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="WeaponDefinition" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack/weapon_definition.gd" id="1_script"]
+[ext_resource type="Resource" path="res://data/weapons/moves/fist_jab_left.tres" id="2_move1"]
+[ext_resource type="Resource" path="res://data/weapons/moves/fist_jab_right.tres" id="3_move2"]
+[ext_resource type="Resource" path="res://data/weapons/moves/fist_push_palm.tres" id="4_move3"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"weapon.fist.bare"
+display_name = "双拳"
+base_damage = 2.0
+attack_moves = Array[Resource]([ExtResource("2_move1"), ExtResource("3_move2"), ExtResource("4_move3")])
+damage_type = &"physical"
+tags = Array[StringName]([&"melee", &"fist", &"intrinsic"])

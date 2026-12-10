@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="AttackMoveDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack/attack_move_definition.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"move.fist.jab_left"
+windup_sec = 0.08
+active_sec = 0.06
+recovery_sec = 0.16
+hitbox_offset = Vector2(26, -8)
+hitbox_size = Vector2(36, 42)
+base_damage = 2.0
+damage_multiplier = 0.9
+hit_stun_sec = 0.2
+knockback = Vector2(0, 0)
+forced_behavior = 4
+next_move_index = 1
+vfx_id = &"vfx.hit.basic"
