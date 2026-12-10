@@ -49,7 +49,7 @@ Gameplay Commands（移动、瞄准、攻击、闪避、交互、暂停）
 
 | Action | 值类型/语义 | 键鼠初版绑定 | Xbox 手柄初版绑定 | 用途 |
 |---|---|---|---|---|
-| `move_left/right/up/down` | 数字/按钮 | WASD + 方向键可选 | 左摇杆四方向 | 移动；通过 `Input.get_vector()` 合成并归一化 |
+| `move_left/right/up/down` | 数字/按钮 | WASD + 方向键可选 | 左摇杆四方向 | 移动；按动作强度合成，经死区后归一化 |
 | `aim_left/right/up/down` | 数字/按钮 | 无（鼠标位置优先） | 右摇杆四方向 | 手柄瞄准向量 |
 | `primary_attack` | 按钮 | 鼠标左键 | RT 右扳机 | 主攻击 |
 | `secondary_attack` | 按钮 | 鼠标右键 | LT 左扳机 | 副攻击/技能 |
@@ -63,6 +63,7 @@ Gameplay Commands（移动、瞄准、攻击、闪避、交互、暂停）
 | `ui_up/down/left/right` | 按钮 | 方向键/WASD 可选 | 十字键/左摇杆 | 菜单导航 |
 
 - 同一物理按键可绑定到多个逻辑动作时需检查上下文冲突，尤其游戏内交互与 UI 确认、暂停与取消；仅在对应上下文消费动作。
+- **移动向量读取的死区规则（2026-12-10 实现记录）**：`InputRouter.get_move_vector()` 的手柄分支直接读左摇杆原始轴值，并按 `GAMEPAD_DEADZONE`（0.22）做死区+重标定。但键盘兜底分支过去用 `Input.get_vector()` 合成，而 `get_vector()` 取的是**未经死区处理的原始动作强度**。由于 InputMap 把 WASD 与左摇杆绑在同一组 `move_*` 动作上，插着的手柄只要残留一点偏移，兜底分支就会把这股偏移当成按键输入：角色在完全没有输入时以恒定速度向右滑（实测偏移 0.05/0.19/0.21 都会漏成移动意图）。修复：兜底分支改用 `Input.get_action_strength()` 读取（自动经过 InputMap 的 0.2 死区），再叠一层路由器自身的 0.22 死区——死区内的摇杆偏移归零，死区外的推杆保持 0~1 的线性细控。真实按键不受摇杆事件影响，键鼠玩家在插着手柄时仍能满速移动。回归覆盖见 `tests/input/input_router_tests.gd`。
 - 移动方向与瞄准方向分离：键鼠以鼠标世界位置瞄准，手柄以右摇杆瞄准；手柄无有效瞄准向量时的回退和辅助瞄准规则仍待玩法原型验证。
 - 上表默认绑定作为初版配置基线；Godot 版本确定并初始化项目后，写入 `project.godot` 的 InputMap。重绑定暂不纳入初版实现范围，除非后续单独确认。
 - **实现与本表的已知偏差（2026-12-10 记录，待负责人确认）**：`project.godot` 把 `dash` 的手柄绑定写在 `JoypadButton button_index: 5`。Godot 4 的按钮枚举里 5 是 `JOY_BUTTON_GUIDE`（主机键），RB 肩键是 `JOY_BUTTON_RIGHT_SHOULDER`（10），因此手柄闪避目前实际落在主机键上，与本表的「RB 右肩键」不符。键鼠侧的 `dash` 实际绑定为 Shift / F3，本表写的 Space 目前被 `jump` 占用。修正绑定属于输入映射变更，需负责人确认后一并调整。

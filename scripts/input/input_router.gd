@@ -51,9 +51,6 @@ func get_move_vector() -> Vector2:
 	if not _window_has_focus:
 		return Vector2.ZERO
 
-	var keyboard_vector := Input.get_vector(
-		"move_left", "move_right", "move_up", "move_down", 0.0
-	)
 	var gamepad_vector := Vector2.ZERO
 	if active_gamepad_id >= 0:
 		gamepad_vector = _get_stick_vector(
@@ -63,7 +60,19 @@ func get_move_vector() -> Vector2:
 		)
 	if gamepad_vector.length_squared() > 0.0:
 		return gamepad_vector
-	return keyboard_vector.limit_length(1.0)
+
+	# The InputMap binds the keyboard keys and the analog stick to the very
+	# same actions, so this fallback also carries whatever a resting
+	# controller reports.  Reading the raw axis values would leak that drift
+	# straight into the movement intent and make the body creep across the
+	# floor with no input at all.  The action strengths already pass through
+	# the action dead zone, and the router dead zone on top of it keeps a
+	# stick that rests inside the dead zone completely silent.
+	var keyboard_vector := Vector2(
+		Input.get_action_strength(&"move_right") - Input.get_action_strength(&"move_left"),
+		Input.get_action_strength(&"move_down") - Input.get_action_strength(&"move_up")
+	)
+	return _apply_deadzone(keyboard_vector, GAMEPAD_DEADZONE)
 
 
 func get_aim_vector(origin_world_position: Vector2) -> Vector2:
@@ -152,13 +161,17 @@ func _get_stick_vector(axis_x: JoyAxis, axis_y: JoyAxis, deadzone: float) -> Vec
 		Input.get_joy_axis(active_gamepad_id, axis_x),
 		Input.get_joy_axis(active_gamepad_id, axis_y)
 	)
-	var magnitude := raw.length()
+	return _apply_deadzone(raw, deadzone)
+
+
+## Drops a vector that stays inside the dead zone and rescales the rest, so
+## the usable range of an analog axis keeps its fine control near the center.
+func _apply_deadzone(vector: Vector2, deadzone: float) -> Vector2:
+	var magnitude := vector.length()
 	if magnitude <= deadzone:
 		return Vector2.ZERO
-
-	# Rescale the range outside the dead zone to preserve fine control.
 	var scaled_magnitude := minf((magnitude - deadzone) / (1.0 - deadzone), 1.0)
-	return raw.normalized() * scaled_magnitude
+	return vector.normalized() * scaled_magnitude
 
 
 func _event_is_pressed(event: InputEvent) -> bool:
