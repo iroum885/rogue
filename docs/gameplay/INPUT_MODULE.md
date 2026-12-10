@@ -57,14 +57,18 @@ Gameplay Commands（移动、瞄准、攻击、闪避、交互、暂停）
 | `interact` | 按钮 | E | A（南侧面键） | 交互 |
 | `pickup` | 按钮 | E | Y（北侧面键） | 拾取地面物品；与 `interact` 分开，避免与「倒下后重开」共用语义 |
 | `use_item_1/2/3` | 按钮 | 1 / 2 / 3 | 待定 | 消耗品快捷槽使用 |
-| `pause` | 按钮 | Escape | Menu/Start | 暂停或打开菜单 |
+| `pause` | 按钮 | Escape | Menu/Start | 打开属性菜单（打开即暂停）；面板打开时由 UI 独占消费 |
 | `ui_accept` | 按钮 | Enter/Space | A（南侧面键） | UI 确认 |
 | `ui_cancel` | 按钮 | Escape/鼠标右键（上下文） | B（东侧面键） | UI 返回/取消 |
 | `ui_up/down/left/right` | 按钮 | 方向键/WASD 可选 | 十字键/左摇杆 | 菜单导航 |
 
 - 同一物理按键可绑定到多个逻辑动作时需检查上下文冲突，尤其游戏内交互与 UI 确认、暂停与取消；仅在对应上下文消费动作。
-- **移动向量读取的死区规则（2026-12-10 实现记录）**：`InputRouter.get_move_vector()` 的手柄分支直接读左摇杆原始轴值，并按 `GAMEPAD_DEADZONE`（0.22）做死区+重标定。但键盘兜底分支过去用 `Input.get_vector()` 合成，而 `get_vector()` 取的是**未经死区处理的原始动作强度**。由于 InputMap 把 WASD 与左摇杆绑在同一组 `move_*` 动作上，插着的手柄只要残留一点偏移，兜底分支就会把这股偏移当成按键输入：角色在完全没有输入时以恒定速度向右滑（实测偏移 0.05/0.19/0.21 都会漏成移动意图）。修复：兜底分支改用 `Input.get_action_strength()` 读取（自动经过 InputMap 的 0.2 死区），再叠一层路由器自身的 0.22 死区——死区内的摇杆偏移归零，死区外的推杆保持 0~1 的线性细控。真实按键不受摇杆事件影响，键鼠玩家在插着手柄时仍能满速移动。回归覆盖见 `tests/input/input_router_tests.gd`。
+- **属性菜单的输入归属（2026-12-10 实现记录）**：菜单复用 `pause` 动作（键鼠 Esc / 手柄 Menu）开关，打开后游戏树进入暂停，菜单自身为 `PROCESS_MODE_ALWAYS` 以便在暂停中继续响应。菜单**读 Input 单例的动作状态**（`_process` 里 `Input.is_action_just_pressed`），不消费事件流：游戏内容跑在 SubViewport 里，而 `handle_input_locally = false` 的视口在树暂停时不再收到事件转发，基于事件的菜单会既关不掉自己、又点不动按钮，游戏就卡死在暂停里。改读 Input 单例后，菜单的开关不依赖视口结构。
+- 菜单自己维护选中行（`ui_up` / `ui_down` 移动，`▶` 标记当前行），`ui_accept` 丢弃选中行，「丢弃」按钮同时保留鼠标点击路径。按钮刻意不获取键盘焦点：获取焦点的按钮会自行响应 `ui_accept`，与菜单的确认处理叠加成两次丢弃。
+- Esc 同时绑定 `pause` 与 `ui_cancel`，面板先判 `pause`（开关）再判 `ui_cancel`（手柄 B / 鼠标右键关闭），同一按键只触发一次。
+- 菜单打开期间由 UI 独占 `pause` / `ui_cancel` / `ui_accept` / `ui_up` / `ui_down`；玩法层（玩家、敌人）为可暂停节点，暂停期间不响应任何战斗输入，因此不会出现「同一按键同时触发 UI 与玩法动作」。
 - 移动方向与瞄准方向分离：键鼠以鼠标世界位置瞄准，手柄以右摇杆瞄准；手柄无有效瞄准向量时的回退和辅助瞄准规则仍待玩法原型验证。
+- **移动向量读取的死区规则（2026-12-10 实现记录）**：`InputRouter.get_move_vector()` 的手柄分支直接读左摇杆原始轴值，并按 `GAMEPAD_DEADZONE`（0.22）做死区+重标定。但键盘兜底分支过去用 `Input.get_vector()` 合成，而 `get_vector()` 取的是**未经死区处理的原始动作强度**。由于 InputMap 把 WASD 与左摇杆绑在同一组 `move_*` 动作上，插着的手柄只要残留一点偏移，兜底分支就会把这股偏移当成按键输入：角色在完全没有输入时以恒定速度向右滑（实测偏移 0.05/0.19/0.21 都会漏成移动意图）。修复：兜底分支改用 `Input.get_action_strength()` 读取（自动经过 InputMap 的 0.2 死区），再叠一层路由器自身的 0.22 死区——死区内的摇杆偏移归零，死区外的推杆保持 0~1 的线性细控。真实按键不受摇杆事件影响，键鼠玩家在插着手柄时仍能满速移动。回归覆盖见 `tests/input/input_router_tests.gd`。
 - 上表默认绑定作为初版配置基线；Godot 版本确定并初始化项目后，写入 `project.godot` 的 InputMap。重绑定暂不纳入初版实现范围，除非后续单独确认。
 - **实现与本表的已知偏差（2026-12-10 记录，待负责人确认）**：`project.godot` 把 `dash` 的手柄绑定写在 `JoypadButton button_index: 5`。Godot 4 的按钮枚举里 5 是 `JOY_BUTTON_GUIDE`（主机键），RB 肩键是 `JOY_BUTTON_RIGHT_SHOULDER`（10），因此手柄闪避目前实际落在主机键上，与本表的「RB 右肩键」不符。键鼠侧的 `dash` 实际绑定为 Shift / F3，本表写的 Space 目前被 `jump` 占用。修正绑定属于输入映射变更，需负责人确认后一并调整。
 

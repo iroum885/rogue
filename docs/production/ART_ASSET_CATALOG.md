@@ -44,6 +44,7 @@
 | `environment.room.boundary` | 环境 | 墙体/房间边界 | 待接入 | 简单矩形/多边形边界 | 待设计：轮廓、遮挡关系及出口视觉提示 | 待定 | 未创建 | `assets/sprites/environment/rooms/` | 占位 | 边界与碰撞一致，出口/障碍可辨认 | 项目内程序化占位 |  |
 | `ui.icon.health` | UI 图标 | 生命值图标/指示 | 待接入 | 圆形/十字等纯色几何符号 | 待设计：符合 UI 图标体系，可缩放辨识 | 像素尺寸待定 | 未创建 | `assets/sprites/ui/icons/` | 占位 | HUD 缩放和不同背景下保持可读 | 项目内程序化占位 |  |
 | `ui.icon.currency` | UI 图标 | 局内货币/资源图标 | 待接入 | 菱形/圆形几何符号 | 待设计：与生命、经验等资源语义区分 | 像素尺寸待定 | 未创建 | `assets/sprites/ui/icons/` | 占位 | 玩家能与其他资源图标快速区分 | 项目内程序化占位 |  |
+| `ui.panel.equipment` | UI 面板 | 属性菜单面板（查看并丢弃身上装备） | `scenes/ui/menus/equipment_menu.tscn`（半透明深色矩形 + 分区文字行 + 系统主题按钮） | 待设计：面板层级、背景质感、分区图标与「丢弃」按钮样式 | 1280×720 视口内居中，约 760×552 | 已创建（几何占位） | `assets/sprites/ui/panels/` | 占位 | 打开即暂停；装备名与键位提示清晰可读；不遮挡战斗主体 | 项目内程序化占位 | 美术规格未定，替换时只改样式不改布局 |
 | `vfx.hit.basic` | 特效 | 通用受击/命中反馈 | 待接入 | 短暂几何闪光/线段 | 待设计：命中强度、方向和阵营/元素表现 | 时长/帧数待定 | 未创建 | `assets/vfx/hit/` | 占位 | 不遮挡战斗主体，命中反馈及时且层级正确 | 项目内程序化占位 |  |
 | `weapon.sword.iron` | 武器 | 初始近战武器「铁剑」 | `data/weapons/iron_sword.tres`（`WeaponDefinition`） | 暂用角色本体的攻击框可视化，无独立武器外观节点 | 待设计：剑身轮廓、握持方向、三段挥砍的轨迹差异；攻击框与视觉须同源 | 待定 | 未创建（`visual_scene` 为空） | `assets/sprites/weapons/sword/` | 占位 | 三段招式分别可读；视觉形状与命中判定一致 | 项目内程序化占位 | 数据已就绪，替换时只改 `visual_scene`，不改判定 |
 | `weapon.fist.bare` | 武器 | 空手固有招式「双拳」 | `data/weapons/bare_fists.tres` + `scenes/weapons/bare_fists.tscn` | 暂用角色本体的攻击框可视化，无独立外观节点 | 待设计：左右手出拳的区分（左手/右手/双手推掌三段）、拳头朝向与出拳轨迹；攻击框与视觉须同源 | 待定 | 未创建（`visual_scene` 为空） | `assets/sprites/weapons/fist/` | 占位 | 三段能分辨出不同用手；判定形状与命中一致 | 项目内程序化占位 | 双拳没有实体外观，最终形态可能是「手臂/拳套」表现而非独立道具 |

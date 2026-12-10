@@ -35,6 +35,11 @@ size_flags_vertical = 3
 ratio = 1.7777778
 
 [node name="GameHost" type="SubViewportContainer" parent="Shell/Columns/GameArea"]
+; The container forwards the input into the game viewport. It has to keep
+; running while the tree is paused, otherwise a panel inside the game (the
+; attribute menu) would not receive the key that closes it and the game
+; would stay stuck in the pause.
+process_mode = 3
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3

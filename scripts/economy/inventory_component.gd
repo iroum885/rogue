@@ -111,13 +111,37 @@ func remove(definition: ItemDefinition, count: int = 1) -> int:
 ## Drops the current weapon. The character falls back to the bare fists.
 ## Returns the removed stack, or null when no weapon was held.
 func remove_weapon() -> ItemStack:
-	var removed := _weapon_stack
-	if removed == null:
+	return remove_stack(_weapon_stack)
+
+
+## Takes one exact stack out of the inventory and returns it.
+##
+## The stack is identified by the instance the caller already holds, so a
+## menu can pick a row and remove exactly that row. A passive loses its
+## attribute modifiers together with the stack: the modifiers belong to the
+## equipment that is on the character, not to the character itself.
+##
+## Returns null when the stack is not carried anymore.
+func remove_stack(stack: ItemStack) -> ItemStack:
+	if stack == null:
 		return null
-	_weapon_stack = null
-	_notify_changed()
-	weapon_changed.emit(get_equipped_weapon())
-	return removed
+	if _weapon_stack == stack:
+		_weapon_stack = null
+		_notify_changed()
+		weapon_changed.emit(get_equipped_weapon())
+		return stack
+	for index in range(_passive_slots.size()):
+		if _passive_slots[index] == stack:
+			_passive_slots.remove_at(index)
+			_remove_passive_modifiers(stack)
+			_notify_changed()
+			return stack
+	for index in range(_consumable_slots.size()):
+		if _consumable_slots[index] == stack:
+			_consumable_slots.remove_at(index)
+			_notify_changed()
+			return stack
+	return null
 
 
 ## Uses the consumable in a quick slot.

@@ -72,6 +72,28 @@ func try_pickup() -> bool:
 	return true
 
 
+## Puts a stack on the ground next to the player and returns the spawned
+## item, or null when nothing could be dropped.
+##
+## The item is never destroyed: it becomes a pickup the player can take
+## again. `persistent` keeps it when the room is cleared, which is what an
+## explicit drop wants. The player put it down on purpose, so a later wave
+## must not delete it.
+func drop_stack(stack: ItemStack, persistent: bool = false) -> PickupItem:
+	if stack == null or stack.definition == null:
+		return null
+	var parent := _items_parent()
+	if parent == null:
+		return null
+	var dropped := PICKUP_SCENE.instantiate() as PickupItem
+	dropped.definition = stack.definition
+	dropped.count = stack.count
+	dropped.persistent = persistent
+	parent.add_child(dropped)
+	dropped.global_position = global_position + Vector2(0.0, 24.0)
+	return dropped
+
+
 ## Removes every ground item that was not placed on purpose.
 func clear_dropped_items() -> void:
 	var root := items_root
@@ -118,16 +140,7 @@ func _update_current() -> void:
 ## Drops a replaced item next to the player. The replaced item is never
 ## destroyed, so the player can pick it up again.
 func _drop_replaced(stack: ItemStack) -> void:
-	if stack == null or stack.definition == null:
-		return
-	var parent := _items_parent()
-	if parent == null:
-		return
-	var dropped := PICKUP_SCENE.instantiate() as PickupItem
-	dropped.definition = stack.definition
-	dropped.count = stack.count
-	parent.add_child(dropped)
-	dropped.global_position = global_position + Vector2(0.0, 24.0)
+	drop_stack(stack)
 
 
 func _items_parent() -> Node:

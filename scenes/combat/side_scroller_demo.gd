@@ -12,12 +12,10 @@ const JUMP_ACTION: StringName = &"jump"
 const ATTACK_ACTION: StringName = &"primary_attack"
 const ATTACK_ALT_ACTION: StringName = &"attack_alt"
 const DASH_ACTION: StringName = &"dash"
-const PAUSE_ACTION: StringName = &"pause"
 const HITSTOP_SLOWDOWN: float = 0.18
 const PLAYER_START: Vector2 = Vector2(640.0, FLOOR_Y - 52.0)
 
 @onready var player: PlayerCharacter = $Player
-@onready var pause_text: Label = $CanvasLayer/PauseOverlay/PauseText
 @onready var enemy_container: Node2D = $Enemies
 @onready var items_container: Node2D = $Items
 @onready var wave_label: Label = $CanvasLayer/HUD/WaveLabel
@@ -30,11 +28,11 @@ const PLAYER_START: Vector2 = Vector2(640.0, FLOOR_Y - 52.0)
 @onready var toast_label: Label = $CanvasLayer/HUD/ToastLabel
 @onready var controls_label: Label = $CanvasLayer/HUD/ControlsLabel
 @onready var gamepad_status_label: Label = $CanvasLayer/HUD/GamepadStatusLabel
+@onready var equipment_menu: EquipmentMenu = $CanvasLayer/EquipmentMenu
 
 var _wave: int = 1
 var _run_over: bool = false
 var _wave_transition_pending: bool = false
-var _pause_overlay: ColorRect
 var _hitstop_timer: SceneTreeTimer
 var _debug_module: DebugModule
 var _debug_sample_elapsed: float = 0.0
@@ -54,7 +52,8 @@ func _ready() -> void:
 	player.dash_started.connect(_on_player_dash_started)
 	controls_label.text = _controls_for_device()
 	gamepad_status_label.text = "调试诊断：按 F9 打开 / 关闭"
-	_pause_overlay = $CanvasLayer/PauseOverlay
+	# A reload keeps the paused flag of the tree, and the attribute menu
+	# pauses the game. A fresh scene always starts running.
 	get_tree().paused = false
 	if _debug_module == null:
 		_debug_module = DebugModule.find_in_tree(get_tree())
@@ -76,6 +75,8 @@ func _ready() -> void:
 	player.pickup_component.focus_changed.connect(_on_pickup_focus_changed)
 	player.pickup_component.pickup_completed.connect(_on_pickup_completed)
 	player.pickup_component.pickup_failed.connect(_on_pickup_failed)
+	equipment_menu.setup(player.inventory, player.pickup_component)
+	equipment_menu.item_dropped.connect(_on_equipment_dropped)
 	_update_inventory_hud()
 	_update_hud()
 	_spawn_wave()
@@ -83,17 +84,17 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	controls_label.text = _controls_for_device()
-	_pause_text_for_device()
 	_update_gamepad_status()
 	if _debug_module != null and _debug_module.is_visible():
 		_debug_sample_elapsed += _delta
 		if _debug_sample_elapsed >= 0.20:
 			_debug_sample_elapsed = 0.0
 			_refresh_debug_snapshots()
-	if not _run_over and Input.is_action_just_pressed(PAUSE_ACTION):
-		get_tree().paused = not get_tree().paused
-	_pause_overlay.visible = get_tree().paused
-	if _run_over and (Input.is_action_just_pressed(INTERACT_ACTION) or Input.is_action_just_pressed(ACCEPT_ACTION)):
+	# The attribute menu owns the pause: Esc / Menu opens it and the game
+	# stops behind the panel.
+	if _run_over and not equipment_menu.is_open() and (
+		Input.is_action_just_pressed(INTERACT_ACTION) or Input.is_action_just_pressed(ACCEPT_ACTION)
+	):
 		get_tree().reload_current_scene()
 		return
 	if _wave_transition_pending and not _run_over:
@@ -347,6 +348,11 @@ func _on_pickup_failed(message: String) -> void:
 	toast_label.text = message
 
 
+## The player put a piece of equipment back on the ground from the menu.
+func _on_equipment_dropped(definition: ItemDefinition, _count: int) -> void:
+	toast_label.text = "丢弃 %s" % definition.display_name
+
+
 ## The key that triggers the pickup on the device the player is using.
 func _pickup_key_hint() -> String:
 	if player.input_router.active_device == InputRouter.DeviceType.GAMEPAD:
@@ -356,15 +362,8 @@ func _pickup_key_hint() -> String:
 
 func _controls_for_device() -> String:
 	if player.input_router.active_device == InputRouter.DeviceType.GAMEPAD:
-		return "左摇杆移动 / A跳跃（二段跳） / RT或X攻击 / RB闪避 / Y拾取 / Menu暂停 / 倒下后A重开"
-	return "A/D移动 / Space跳跃（二段跳） / J或左键攻击 / Shift闪避 / E拾取 / 1-3使用消耗品 / E重开（倒下后） / Esc暂停"
-
-
-func _pause_text_for_device() -> void:
-	if player.input_router.active_device == InputRouter.DeviceType.GAMEPAD:
-		pause_text.text = "暂停中  |  Menu 继续"
-	else:
-		pause_text.text = "暂停中  |  Esc 继续"
+		return "左摇杆移动 / A跳跃（二段跳） / RT或X攻击 / RB闪避 / Y拾取 / Menu属性菜单 / 倒下后A重开"
+	return "A/D移动 / Space跳跃（二段跳） / J或左键攻击 / Shift闪避 / E拾取 / 1-3使用消耗品 / Esc属性菜单 / 倒下后E重开"
 
 
 func _update_gamepad_status() -> void:
