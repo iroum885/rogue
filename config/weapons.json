@@ -37,9 +37,9 @@
 	},
 	"moves": {
 		"move.fist.jab_left": {
-			"windup_sec": 0.08,
-			"active_sec": 0.06,
-			"recovery_sec": 0.16,
+			"windup_sec": 0.25,
+			"active_sec": 0.15,
+			"recovery_sec": 0.35,
 			"hit_interval_sec": 0.0,
 			"hit_stop_sec": 0.045,
 			"movement_policy": "cancel",
@@ -59,9 +59,9 @@
 			"shake_strength": 0.0
 		},
 		"move.fist.jab_right": {
-			"windup_sec": 0.07,
-			"active_sec": 0.06,
-			"recovery_sec": 0.16,
+			"windup_sec": 0.25,
+			"active_sec": 0.15,
+			"recovery_sec": 0.35,
 			"hit_interval_sec": 0.0,
 			"hit_stop_sec": 0.045,
 			"movement_policy": "cancel",
@@ -81,9 +81,9 @@
 			"shake_strength": 0.0
 		},
 		"move.fist.push_palm": {
-			"windup_sec": 0.2,
-			"active_sec": 0.1,
-			"recovery_sec": 0.28,
+			"windup_sec": 0.35,
+			"active_sec": 0.15,
+			"recovery_sec": 0.45,
 			"hit_interval_sec": 0.0,
 			"hit_stop_sec": 0.045,
 			"movement_policy": "cancel",
