@@ -1,4 +1,0 @@
-{
-	"_comment": "战斗手感调参基线（开发期热重载）。改完保存，运行中的游戏会在半秒内自动重载。键是招式 id（见 data/weapons/moves/*.tres），值里只写要覆盖的字段，单位为秒；删掉某个键即可恢复数据文件里的默认值。示例：\"moves\": { \"move.fist.jab_left\": { \"windup\": 0.12, \"active\": 0.08, \"recovery\": 0.22 } }",
-	"moves": {}
-}

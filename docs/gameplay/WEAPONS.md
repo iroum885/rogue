@@ -51,12 +51,12 @@
 - 攻击形态：近战
 - 目标选择与射程：面向前方，判定框随招式数据定义（第一段 62×52，第二段 66×52，第三段 74×56）
 - 伤害类型与伤害计算：`基础伤害 × 招式倍率 × 攻击方攻击属性`，命中按目标承伤倍率结算；暴击由攻击方属性决定
-- 数值：待定（当前为原型值，见 `data/weapons/moves/sword_slash_*.tres`）
+- 数值：待定（当前为原型值，见 `data/weapons/moves/sword_slash_*.tres`；开发期可在 `config/weapons.json` 覆盖）
 - 成长/升级分支：待定
 - 与技能/装备的联动：吸血、攻击%、前摇减少均通过属性状态生效
 - 克制/弱点与风险：第三段前摇最长，被击风险最高
 - 视听反馈：命中闪白与顿帧；占位资产 ID `vfx.hit.basic`、`weapon.sword.iron`
-- 实现映射：`data/weapons/iron_sword.tres` + `data/weapons/moves/sword_slash_{1,2,3}.tres`
+- 实现映射：`data/weapons/iron_sword.tres` + `data/weapons/moves/sword_slash_{1,2,3}.tres`；开发期覆盖层 `config/weapons.json`（加载器 `scripts/combat/weapon/weapon_config.gd`，规格见 `../engineering/TEST_SCENES.md` 第 7 节）
 - 验收条件：三段连段可接续；后摇接段不覆盖受击状态；命中经统一伤害入口结算
 - 平衡测试/复现条件：`godot --headless --path . --script res://tests/combat/combat_tests.gd`
 - 关联任务/ADR：无
@@ -79,7 +79,7 @@
 - 与技能/装备的联动：攻击%、前摇减少、吸血均通过属性状态生效
 - 克制/弱点与风险：判定框比铁剑短，必须贴脸；第一二段伤害低，靠连段与第三段的击退换空间
 - 视听反馈：命中闪白与顿帧；占位资产 ID `vfx.hit.basic`、`weapon.fist.bare`
-- 实现映射：`data/weapons/bare_fists.tres` + `data/weapons/moves/fist_{jab_left,jab_right,push_palm}.tres`；武器实例场景 `scenes/weapons/bare_fists.tscn`
+- 实现映射：`data/weapons/bare_fists.tres` + `data/weapons/moves/fist_{jab_left,jab_right,push_palm}.tres`；武器实例场景 `scenes/weapons/bare_fists.tscn`；开发期覆盖层 `config/weapons.json`
 - 验收条件：三段连段可接续且顺序为左直拳 → 右直拳 → 推掌；第三段把目标推入「击退」行为状态并产生位移；受击不产生位移
 - 平衡测试/复现条件：`godot --headless --path . --script res://tests/combat/combat_tests.gd`（数据与状态）与 `res://tests/combat/scene_combat_tests.gd`（真实 Area2D 路径）
 - 关联任务/ADR：无

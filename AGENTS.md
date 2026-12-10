@@ -48,7 +48,7 @@
 - `docs/engineering/SAVE_COMPATIBILITY.md`：存档位置、版本、迁移与安全策略。
 - `docs/engineering/GIT_AND_REVIEW.md`：忽略规则、分支、提交、PR 和合并要求。
 - `docs/engineering/TESTING_AND_ACCEPTANCE.md`：验证策略、最低门槛和完成定义。
-- `docs/engineering/TEST_SCENES.md`：战斗测试场景（实验室）规格——三工位布局、白名单调参命令、伤害分项显示、招式时长配置热重载与实现约定。
+- `docs/engineering/TEST_SCENES.md`：战斗测试场景（实验室）规格——三工位布局、白名单调参命令、伤害分项显示、武器属性配置热重载与实现约定。
 - `docs/engineering/DECISIONS.md`：ADR 规则和决策索引。
 - `docs/engineering/DEBUG_MODULE.md`、`DEBUG_TOOLS.md`：服务全项目的调试模块设计与通用调试工具规范。
 - `docs/production/ART_ASSET_CATALOG.md`：几何占位、美术资产需求清单、稳定资产 ID 与替换验收记录。

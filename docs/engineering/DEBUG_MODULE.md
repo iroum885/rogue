@@ -191,7 +191,7 @@ scenes/debug/
 | 输入演示场景调试集成 | `scenes/input_demo/input_demo.gd` | 已迁移到 DebugModule，删除独立 F3 面板和单独参数解析 |
 | 通用注册能力：`register_section()` / `register_command()` | `scripts/debug/debug_module.gd` | 已实现：场景可注册自己的诊断分区与命令，模块只渲染与转发，不含任何场景知识 |
 | 战斗实验室的 `lab` 分区与 `lab` 命令 | `tests/scenes/combat_lab.gd` | 已实现：注册分区与白名单调参命令；规格见 `docs/engineering/TEST_SCENES.md` |
-| 招式时长的开发期配置热重载（不属于 DebugModule，模块不感知） | `scripts/debug/combat_timing_config.gd`、`config/combat_timing.json` | 已实现：轮询文件摘要，改完存盘即生效，坏文件保留上一次生效值；规格见 `docs/engineering/TEST_SCENES.md` 第 7 节 |
+| 武器属性的开发期配置热重载（不属于 DebugModule，模块不感知） | `scripts/combat/weapon/weapon_config.gd`、`config/weapons.json` | 已实现：轮询文件摘要，改完存盘即生效，坏文件保留上一次生效值；规格见 `docs/engineering/TEST_SCENES.md` 第 7 节 |
 | 通用 Autoload/注册表、Release 构建隔离、更多领域视图 | — | 未实现 |
 
 当前测试覆盖导入、状态/战斗组件和场景战斗集成；DebugModule 的桌面 F9 交互和同窗布局需人工目视确认。主程序通过 `scenes/boot/debuggable_game.tscn` 将游戏场景渲染到按设计比例缩放的 SubViewport，并在同一个 OS 窗口中显示调试终端侧栏；隐藏侧栏会移除整列占位，让游戏区域铺满窗口。单独运行战斗/输入演示场景时，场景会复用已有模块；没有外层壳时自动退化为右侧叠加层侧栏。
@@ -208,4 +208,4 @@ scenes/debug/
 
 ### 已确认（2026-12-10）
 
-- **Release 构建保留调试模块与战斗实验室，不做剔除。** 战斗实验室（`tests/scenes/`）与 `config/` 都随构建打包；`config/combat_timing.json` 从 `res://` 读取，导出后为只读，烘焙进 `data/**/*.tres` 的值才是最终生效值。调试命令仍受白名单约束，且不写盘、不影响存档。
+- **Release 构建保留调试模块与战斗实验室，不做剔除。** 战斗实验室（`tests/scenes/`）与 `config/` 都随构建打包；`config/weapons.json` 从 `res://` 读取，导出后为只读，烘焙进 `data/**/*.tres` 的值才是最终生效值。调试命令仍受白名单约束，且不写盘、不影响存档。

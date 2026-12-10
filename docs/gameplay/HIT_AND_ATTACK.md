@@ -409,7 +409,7 @@ IDLE ──start()──▶ WINDUP(change READY) ──时间到──▶ ACTIVE
 | 攻击状态机执行器 | `scripts/combat/attack/attack_component.gd` |
 | 攻击范围可视化（形状/阶段颜色/阶段文字） | `scripts/combat/attack/attack_range_visualizer.gd` |
 | 招式与武器数据 | `scripts/combat/attack/attack_move_definition.gd`、`weapon_definition.gd`、`data/weapons/**` |
-| 招式时长的开发期覆盖与热重载 | `scripts/debug/combat_timing_config.gd`、`config/combat_timing.json` |
+| 武器属性的开发期覆盖与热重载 | `scripts/combat/weapon/weapon_config.gd`、`config/weapons.json` |
 | 武器实例与击退组件 | `scripts/combat/weapon/weapon_instance.gd`、`knockback_component.gd`、`scenes/weapons/**` |
 | 无头测试 | `tests/combat/combat_tests.gd`、`tests/combat/scene_combat_tests.gd`、`tests/combat/attack_range_visualizer_tests.gd`、`tests/lab/combat_lab_tests.gd` |
 
@@ -422,7 +422,7 @@ IDLE ──start()──▶ WINDUP(change READY) ──时间到──▶ ACTIVE
 5. **攻击组件的信号连接是惰性的**：`_ready()` 与 `start()` 都会调用 `_ensure_connections()`，因此组件即使没有进入场景树也能被测试驱动。
 6. **场景文件里的节点引用不会被引擎解析**：把节点路径写进 `.tscn` 的导出属性后，运行时取到的是 `null`（相对写法与场景根相对写法都试过）。组件之间必须按类型找兄弟节点（`_find_sibling`）或在代码里建立关系，不能依赖场景文件里的节点路径。
 7. **暴击倍率只作用一次**：`HitInfo.get_damage()` 已经乘过 `crit_multiplier`，`receive_hit()` 里不得再乘第二遍，否则 `crit_damage = 1.5` 会变成 2.25 倍。伤害分项（§4.5）里记录的 `crit_multiplier` 就是这一次乘上的值。
-8. **招式时长的开发期覆盖层**：`data/weapons/moves/*.tres` 里的 `windup_sec` / `active_sec` / `recovery_sec` 是权威默认值；`config/combat_timing.json` 是开发期的覆盖层，按招式 id 覆盖其中任意字段，改完存盘即热重载（`CombatTimingConfig` 轮询文件摘要）。覆盖只改内存中的招式资源，不写回 `.tres`；删掉键即恢复数据文件默认值；文件损坏时保留上一次生效的值。覆盖之所以能立即生效，是因为 `AttackComponent` 每帧从招式定义读相位时长，而不是在开始攻击时缓存一次。
+8. **武器属性的开发期覆盖层**：`data/weapons/**/*.tres` 里的 `windup_sec` / `active_sec` / `recovery_sec` / `base_damage` / `hitbox_size` / `knockback` 等是权威默认值；`config/weapons.json` 是开发期的覆盖层，按武器 id 或招式 id 覆盖其中任意字段，改完存盘即热重载（`WeaponConfig` 轮询文件摘要）。覆盖只改内存中的资源实例，不写回 `.tres`；删掉键即恢复数据文件默认值；文件损坏时保留上一次生效的值；未知 id 与不可覆盖字段只告警并跳过。覆盖之所以能立即生效，是因为武器定义是共享资源实例——场景、背包、攻击组件与加载器拿到的是同一个对象。
 
 ## 9. 测试计划
 

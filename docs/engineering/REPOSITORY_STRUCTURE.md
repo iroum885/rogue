@@ -55,7 +55,7 @@
 
 - `assets/`：原始、可编辑的美术/音频/字体/材质源资产。
 - `data/`：可复用的静态内容定义，如武器、敌人、升级、房间资源。
-- `config/`：开发期的外部配置，覆盖 `data/` 里的默认值，方便"边跑边调"。当前只有 `combat_timing.json`（招式前摇/生效/后摇），由 `scripts/debug/combat_timing_config.gd` 监听并热重载。它是 `data/` 的**覆盖层**，不是第二份数据；权威值仍在 `data/`，删掉配置项即回到默认。配置文件不进存档，导出后从 `res://` 只读。
+- `config/`：开发期的外部配置，覆盖 `data/` 里的默认值，方便"边跑边调"。当前只有 `weapons.json`（武器与招式的全部属性），由 `scripts/combat/weapon/weapon_config.gd` 监听并热重载。它是 `data/` 的**覆盖层**，不是第二份数据；默认值仍在 `data/weapons/**/*.tres`，删掉配置项即回到默认。配置文件不进存档，导出后从 `res://` 只读。
 - `scenes/`：Godot 场景组合文件。
 - `scripts/`：跨场景逻辑、系统服务和复用组件。
 - `addons/`：经过审批的第三方插件；保留许可证与来源。
