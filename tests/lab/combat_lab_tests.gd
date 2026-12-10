@@ -46,22 +46,31 @@ func _run() -> void:
 
 	# --- Three workbenches ---------------------------------------------------
 	var stations := lab.get_stations()
-	_check(stations.size() == 3, "the lab has three workbenches")
+	_check(stations.size() == 4, "the lab has four workbenches")
 	var attack_station := _station(lab, &"attack") as AttackStation
 	var damage_station := _station(lab, &"damage") as DamageStation
 	var duel_station := _station(lab, &"duel") as DuelStation
+	var input_station := _station(lab, &"input") as InputSequenceStation
 	_check(attack_station != null, "the attack bench exists")
 	_check(damage_station != null, "the damage bench exists")
 	_check(duel_station != null, "the sparring bench exists")
+	_check(input_station != null, "the input bench exists")
 	if attack_station == null or damage_station == null or duel_station == null:
 		_finish()
 		return
 	_check(
-		lab.get_active_station() == attack_station,
-		"the lab starts at the attack bench"
+		lab.get_active_station() == input_station,
+		"the lab starts at the input bench, the first one on the map"
 	)
 
 	# --- The attack bench records what the attack state machine did ---------
+	# The lab opens at the input bench, so the attack bench has to be
+	# entered before it can record anything.
+	module._execute_command("lab goto attack")
+	_check(
+		lab.get_active_station() == attack_station,
+		"the attack bench becomes the active bench"
+	)
 	player.attack_component.request_attack(1.0)
 	await process_frame
 	player.attack_component.cancel()

@@ -33,6 +33,7 @@ const SNAPSHOT_INTERVAL_SEC: float = 0.20
 @onready var station_label: Label = $CanvasLayer/HUD/StationLabel
 @onready var detail_label: Label = $CanvasLayer/HUD/DetailLabel
 @onready var player_label: Label = $CanvasLayer/HUD/PlayerLabel
+@onready var side_panel_label: Label = $CanvasLayer/HUD/SidePanelLabel
 
 ## The character that works at the benches. The lab owns it instead of the
 ## scene file, because a defeated character is replaced rather than revived.
@@ -309,15 +310,19 @@ func _update_hud() -> void:
 		player_label.text = "生命：%d / %d\n武器：%s" % [
 			player.current_health, player.max_health, _current_weapon_name(),
 		]
+	var side_text := ""
 	if _active_station == null:
 		station_label.text = "走廊 · 未进入工位"
 		detail_label.text = "向右走进入下一个工位，或用调试栏输入 lab goto <工位> 直接切换。"
-		return
-	station_label.text = _active_station.get_display_title()
-	var lines: Array[String] = []
-	lines.append_array(_config_lines())
-	lines.append_array(_active_station.get_debug_lines())
-	detail_label.text = "\n".join(lines)
+	else:
+		station_label.text = _active_station.get_display_title()
+		var lines: Array[String] = []
+		lines.append_array(_config_lines())
+		lines.append_array(_active_station.get_debug_lines())
+		detail_label.text = "\n".join(lines)
+		side_text = _active_station.get_side_panel_text()
+	side_panel_label.text = side_text
+	side_panel_label.visible = not side_text.is_empty()
 
 
 func _refresh_debug_snapshot(delta: float) -> void:
@@ -342,6 +347,11 @@ func _refresh_debug_snapshot(delta: float) -> void:
 	lines.append_array(_config_lines())
 	if _active_station != null:
 		lines.append_array(_active_station.get_debug_lines())
+		# The side panel holds a station that shows a sequence, so the
+		# diagnostics show it as well instead of only the summary.
+		var side_text := _active_station.get_side_panel_text()
+		if not side_text.is_empty():
+			lines.append(side_text)
 	_debug_module.set_snapshot(&"lab", lines)
 
 
@@ -422,12 +432,12 @@ func _on_lab_command(line: String) -> String:
 
 func _command_goto(args: PackedStringArray) -> String:
 	if args.size() < 2:
-		return "[error] 用法：lab goto <attack|damage|duel>"
+		return "[error] 用法：lab goto <%s>" % " / ".join(_station_ids())
 	for station in _stations:
 		if String(station.get_station_id()) == args[1]:
 			_activate_station(station)
 			return "[lab] 已切换到 %s" % station.get_display_title()
-	return "[error] 没有名为 %s 的工位（可用：attack / damage / duel）" % args[1]
+	return "[error] 没有名为 %s 的工位（可用：%s）" % [args[1], " / ".join(_station_ids())]
 
 
 func _command_reset(args: PackedStringArray) -> String:
@@ -554,15 +564,21 @@ func _command_seed(args: PackedStringArray) -> String:
 
 
 func _command_stations() -> String:
+	return "[lab] 工位：%s" % ", ".join(_station_ids())
+
+
+## The ids of the benches of this map, so the command messages never list a
+## station that does not exist.
+func _station_ids() -> Array[String]:
 	var names: Array[String] = []
 	for station in _stations:
 		names.append(String(station.get_station_id()))
-	return "[lab] 工位：%s" % ", ".join(names)
+	return names
 
 
 func _usage() -> String:
 	return "[lab] 白名单命令：\n" \
-		+ "  lab goto <attack|damage|duel>   切换工位\n" \
+		+ "  lab goto <input|attack|damage|duel>  切换工位\n" \
 		+ "  lab reset [all]                重置当前工位（all ＝ 全部工位）\n" \
 		+ "  lab weapon <fists|sword|claw>   切换武器\n" \
 		+ "  lab policy <lock|cancel>        招式移动策略\n" \

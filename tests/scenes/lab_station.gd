@@ -76,6 +76,14 @@ func get_debug_lines() -> Array[String]:
 	return ["%s | %s" % [station_id, display_title]]
 
 
+## Text this station wants on the side panel of the bench, or an empty string
+## when it has nothing to show there. The panel is the wide area next to the
+## player, which suits a station that lists a sequence instead of a few
+## numbers.
+func get_side_panel_text() -> String:
+	return ""
+
+
 ## Handles a station level `lab` sub command. Returns an empty string when the
 ## station does not know the sub command, so the map can try the next handler.
 func handle_command(args: PackedStringArray) -> String:

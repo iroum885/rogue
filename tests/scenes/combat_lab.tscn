@@ -1,13 +1,14 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://tests/scenes/combat_lab.gd" id="1_lab"]
 [ext_resource type="PackedScene" path="res://tests/scenes/stations/attack_station.tscn" id="3_attack"]
 [ext_resource type="PackedScene" path="res://tests/scenes/stations/damage_station.tscn" id="4_damage"]
 [ext_resource type="PackedScene" path="res://tests/scenes/stations/duel_station.tscn" id="5_duel"]
+[ext_resource type="PackedScene" path="res://tests/scenes/stations/input_station.tscn" id="7_input"]
 [ext_resource type="Script" path="res://scripts/combat/weapon/weapon_config.gd" id="6_config"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_floor"]
-size = Vector2(2800, 40)
+size = Vector2(3200, 40)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_wall"]
 size = Vector2(40, 700)
@@ -18,20 +19,20 @@ script = ExtResource("1_lab")
 [node name="World" type="Node2D" parent="."]
 
 [node name="Background" type="Polygon2D" parent="World"]
-polygon = PackedVector2Array(-600, -200, 2400, -200, 2400, 900, -600, 900)
+polygon = PackedVector2Array(-600, -200, 2840, -200, 2840, 900, -600, 900)
 color = Color(0.055, 0.075, 0.12, 1)
 
 [node name="BackWall" type="Polygon2D" parent="World"]
-polygon = PackedVector2Array(-600, 548, 2400, 548, 2400, 622, -600, 622)
+polygon = PackedVector2Array(-600, 548, 2840, 548, 2840, 622, -600, 622)
 color = Color(0.14, 0.18, 0.26, 1)
 
 [node name="Floor" type="StaticBody2D" parent="World"]
-position = Vector2(900, 642)
+position = Vector2(1100, 642)
 collision_layer = 1
 collision_mask = 0
 
 [node name="FloorVisual" type="Polygon2D" parent="World/Floor"]
-polygon = PackedVector2Array(-1400, -30, 1400, -30, 1400, 30, -1400, 30)
+polygon = PackedVector2Array(-1600, -30, 1600, -30, 1600, 30, -1600, 30)
 color = Color(0.27, 0.31, 0.38, 1)
 
 [node name="FloorCollision" type="CollisionShape2D" parent="World/Floor"]
@@ -50,7 +51,7 @@ color = Color(0.19, 0.23, 0.32, 1)
 shape = SubResource("RectangleShape2D_wall")
 
 [node name="RightWall" type="StaticBody2D" parent="World"]
-position = Vector2(1960, 400)
+position = Vector2(2500, 400)
 collision_layer = 1
 collision_mask = 0
 
@@ -63,14 +64,17 @@ shape = SubResource("RectangleShape2D_wall")
 
 [node name="Stations" type="Node2D" parent="World"]
 
-[node name="AttackStation" parent="World/Stations" instance=ExtResource("3_attack")]
+[node name="InputStation" parent="World/Stations" instance=ExtResource("7_input")]
 position = Vector2(420, 598)
 
-[node name="DamageStation" parent="World/Stations" instance=ExtResource("4_damage")]
+[node name="AttackStation" parent="World/Stations" instance=ExtResource("3_attack")]
 position = Vector2(980, 598)
 
-[node name="DuelStation" parent="World/Stations" instance=ExtResource("5_duel")]
+[node name="DamageStation" parent="World/Stations" instance=ExtResource("4_damage")]
 position = Vector2(1540, 598)
+
+[node name="DuelStation" parent="World/Stations" instance=ExtResource("5_duel")]
+position = Vector2(2100, 598)
 
 [node name="PlayerHost" type="Node2D" parent="World"]
 
@@ -124,6 +128,17 @@ text = "生命：8 / 8
 武器：双拳"
 horizontal_alignment = 2
 
+[node name="SidePanelLabel" type="Label" parent="CanvasLayer/HUD"]
+layout_mode = 0
+offset_left = 856.0
+offset_top = 100.0
+offset_right = 1256.0
+offset_bottom = 470.0
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color(0.78, 0.9, 1, 1)
+text = ""
+horizontal_alignment = 2
+
 [node name="HintLabel" type="Label" parent="CanvasLayer/HUD"]
 layout_mode = 0
 offset_left = 24.0
@@ -132,5 +147,5 @@ offset_right = 1256.0
 offset_bottom = 692.0
 theme_override_font_sizes/font_size = 15
 theme_override_colors/font_color = Color(0.7, 0.76, 0.86, 1)
-text = "A/D 移动 · Space 跳跃 · J 攻击 · Shift 闪避 · F9 打开调试栏 · 调试栏输入 lab help 查看白名单命令"
+text = "A/D 移动 · Space 跳跃 · 鼠标左键 攻击 · Shift 闪避 · F9 打开调试栏 · 调试栏输入 lab help 查看白名单命令"
 horizontal_alignment = 1

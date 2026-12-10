@@ -420,7 +420,7 @@ IDLE ──start()──▶ WINDUP(change READY) ──时间到──▶ ACTIVE
 | 招式与武器数据 | `scripts/combat/attack/attack_move_definition.gd`、`weapon_definition.gd`、`data/weapons/**` |
 | 武器属性的开发期覆盖与热重载 | `scripts/combat/weapon/weapon_config.gd`、`config/weapons.json` |
 | 武器实例与击退组件 | `scripts/combat/weapon/weapon_instance.gd`、`knockback_component.gd`、`scenes/weapons/**` |
-| 无头测试 | `tests/combat/combat_tests.gd`、`tests/combat/scene_combat_tests.gd`、`tests/combat/attack_range_visualizer_tests.gd`、`tests/combat/movement_cancel_tests.gd`、`tests/lab/combat_lab_tests.gd` |
+| 无头测试 | `tests/combat/combat_tests.gd`、`tests/combat/scene_combat_tests.gd`、`tests/combat/attack_range_visualizer_tests.gd`、`tests/combat/movement_cancel_tests.gd`、`tests/lab/combat_lab_tests.gd`、`tests/lab/input_station_tests.gd` |
 
 ### 实现约定（与上文设计的差异）
 

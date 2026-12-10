@@ -1,0 +1,45 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tests/scenes/stations/input_station.gd" id="1_station"]
+
+[node name="InputStation" type="Node2D"]
+script = ExtResource("1_station")
+station_id = &"input"
+display_title = "输入序列台"
+activation_radius = 230.0
+
+[node name="Marker" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(-210, 24, 210, 24, 210, 32, -210, 32)
+color = Color(0.35, 0.7, 0.95, 0.4)
+
+[node name="Title" type="Label" parent="."]
+offset_left = -110.0
+offset_top = -196.0
+offset_right = 110.0
+offset_bottom = -166.0
+theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(0.72, 0.92, 1, 1)
+text = "输入序列台"
+horizontal_alignment = 1
+
+[node name="Hint" type="Label" parent="."]
+offset_left = -170.0
+offset_top = -166.0
+offset_right = 170.0
+offset_bottom = -142.0
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.62, 0.72, 0.82, 1)
+text = "记录最近 10 条输入与间隔 · Backspace 清除"
+horizontal_alignment = 1
+
+[node name="Console" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(80, -150, 320, -150, 320, -20, 80, -20)
+color = Color(0.12, 0.16, 0.24, 1)
+
+[node name="ConsoleScreen" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(92, -138, 308, -138, 308, -66, 92, -66)
+color = Color(0.2, 0.42, 0.6, 0.85)
+
+[node name="ConsoleLamp" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(92, -54, 308, -54, 308, -30, 92, -30)
+color = Color(0.25, 0.55, 0.75, 0.6)
