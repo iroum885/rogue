@@ -8,6 +8,9 @@ extends SceneTree
 const LAB_SCENE: PackedScene = preload("res://tests/scenes/combat_lab.tscn")
 const FIST_MOVE: AttackMoveDefinition = preload("res://data/weapons/moves/fist_jab_left.tres")
 const IRON_SWORD: WeaponDefinition = preload("res://data/weapons/iron_sword.tres")
+## The configuration file the test writes to. It lives in the user directory,
+## so the test never touches the configuration of the repository.
+const TIMING_TEST_PATH: String = "user://combat_timing_test.json"
 
 var _checks: int = 0
 var _failures: int = 0
@@ -246,7 +249,96 @@ func _run() -> void:
 		"the bench hands the new character to the workbench"
 	)
 
+	# --- The timing configuration overrides the phase durations -------------
+	var timing := lab.timing_config
+	_check(timing != null, "the lab loads the timing configuration")
+	if timing != null:
+		# The assertion reads the move the attack component really uses, not
+		# the constant of this test file. The player of this test file was
+		# replaced by the bench, so the current one is used here.
+		module._execute_command("lab weapon fists")
+		await process_frame
+		var current_player := lab.player
+		_check(current_player != null, "the bench still has a character")
+		var live_move := current_player.attack_component.get_weapon_definition().get_move(0)
+		_check(live_move != null, "the equipped weapon has its first move")
+		var original_windup := live_move.windup_sec
+		var original_active := live_move.active_sec
+		timing.config_path = TIMING_TEST_PATH
+		timing.poll_interval_sec = 0.0
+
+		_write_text(TIMING_TEST_PATH, JSON.stringify({
+			"moves": {"move.fist.jab_left": {"windup": 0.25}},
+		}))
+		_check(timing.reload(), "the timing configuration loads")
+		_check(
+			is_equal_approx(live_move.windup_sec, 0.25),
+			"the configuration overrides the wind-up duration"
+		)
+		_check(
+			is_equal_approx(live_move.active_sec, original_active),
+			"the configuration leaves the fields it does not mention alone"
+		)
+		_check(
+			timing.is_overridden(&"move.fist.jab_left"),
+			"the configuration reports the move it overrides"
+		)
+
+		# Saving the file is enough: the running game picks the change up.
+		_write_text(TIMING_TEST_PATH, JSON.stringify({
+			"moves": {"move.fist.jab_left": {"windup": 0.31}},
+		}))
+		await process_frame
+		await process_frame
+		_check(
+			is_equal_approx(live_move.windup_sec, 0.31),
+			"saving the configuration file hot reloads it"
+		)
+
+		# A key that was removed falls back to the value in the data file.
+		_write_text(TIMING_TEST_PATH, JSON.stringify({"moves": {}}))
+		timing.reload()
+		_check(
+			is_equal_approx(live_move.windup_sec, original_windup),
+			"removing a key restores the duration of the data file"
+		)
+
+		# A broken file keeps the values that are already in effect.
+		_write_text(TIMING_TEST_PATH, JSON.stringify({
+			"moves": {"move.fist.jab_left": {"windup": 0.4}},
+		}))
+		timing.reload()
+		_write_text(TIMING_TEST_PATH, "this is not json")
+		_check(not timing.reload(), "a broken configuration file is refused")
+		_check(
+			is_equal_approx(live_move.windup_sec, 0.4),
+			"a broken configuration file keeps the values in effect"
+		)
+
+		_write_text(TIMING_TEST_PATH, JSON.stringify({"moves": {}}))
+		timing.reload()
+		_check(
+			is_equal_approx(live_move.windup_sec, original_windup),
+			"the durations are back at the values of the data file"
+		)
+		_remove_file(TIMING_TEST_PATH)
+
 	_finish()
+
+
+## Writes a text file, used to feed the timing configuration in a test.
+func _write_text(path: String, text: String) -> void:
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		return
+	file.store_string(text)
+	file.close()
+
+
+## Removes a file the test created in the user directory.
+func _remove_file(path: String) -> void:
+	if FileAccess.file_exists(path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
 
 ## Resolves one hit from the player onto the target through the real attack

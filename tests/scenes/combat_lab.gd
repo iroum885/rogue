@@ -29,6 +29,7 @@ const SNAPSHOT_INTERVAL_SEC: float = 0.20
 @onready var camera: Camera2D = $World/Camera
 @onready var stations_root: Node2D = $World/Stations
 @onready var player_host: Node2D = $World/PlayerHost
+@onready var timing_config: CombatTimingConfig = $CombatTimingConfig
 @onready var station_label: Label = $CanvasLayer/HUD/StationLabel
 @onready var detail_label: Label = $CanvasLayer/HUD/DetailLabel
 @onready var player_label: Label = $CanvasLayer/HUD/PlayerLabel
@@ -163,9 +164,26 @@ func _setup_debug_module() -> void:
 	_debug_module.register_command(
 		&"lab",
 		_on_lab_command,
-		"goto/reset/weapon/policy/buffer/hitconfirm/def/hp/armor/seed"
+		"goto/reset/weapon/policy/buffer/hitconfirm/def/hp/armor/seed/timing"
 	)
 	_debug_module.record_event("Combat lab ready")
+	if timing_config != null:
+		timing_config.configuration_applied.connect(_on_timing_applied)
+		timing_config.configuration_failed.connect(_on_timing_failed)
+
+
+## The configuration file was applied, so the phase durations in the running
+## game now follow it.
+func _on_timing_applied(changed_moves: int) -> void:
+	if _debug_module == null:
+		return
+	_debug_module.record_event("TIMING 配置已应用：%d 段招式" % changed_moves)
+
+
+func _on_timing_failed(message: String) -> void:
+	if _debug_module == null:
+		return
+	_debug_module.record_event("TIMING %s" % message)
 
 
 func _connect_player_signals() -> void:
@@ -280,7 +298,10 @@ func _update_hud() -> void:
 		detail_label.text = "向右走进入下一个工位，或用调试栏输入 lab goto <工位> 直接切换。"
 		return
 	station_label.text = _active_station.get_display_title()
-	detail_label.text = "\n".join(_active_station.get_debug_lines())
+	var lines: Array[String] = []
+	lines.append_array(_timing_lines())
+	lines.append_array(_active_station.get_debug_lines())
+	detail_label.text = "\n".join(lines)
 
 
 func _refresh_debug_snapshot(delta: float) -> void:
@@ -302,9 +323,35 @@ func _refresh_debug_snapshot(delta: float) -> void:
 	lines.append("玩家 HP %d/%d | 位置 x=%.0f" % [
 		player.current_health, player.max_health, player.global_position.x,
 	])
+	lines.append_array(_timing_lines())
 	if _active_station != null:
 		lines.append_array(_active_station.get_debug_lines())
 	_debug_module.set_snapshot(&"lab", lines)
+
+
+## The effective phase durations of the current weapon, refreshed every frame.
+## A designer who edits the configuration file sees the new numbers here
+## without typing a command, which is what makes the tuning loop usable:
+## change the file, watch the line, swing the weapon.
+##
+## A move the configuration overrides is marked with a star, so the difference
+## between "this is the value from the data file" and "this is the value from
+## my tuning file" stays visible.
+func _timing_lines() -> Array[String]:
+	var definition := player.attack_component.get_weapon_definition()
+	if definition == null:
+		return []
+	var source := "config/combat_timing.json"
+	if timing_config != null:
+		source = timing_config.config_path
+	var lines: Array[String] = ["招式时长（%s，* ＝ 配置覆盖）" % source]
+	for move in definition.attack_moves:
+		var marker := "*" if timing_config != null and timing_config.is_overridden(move.id) else " "
+		lines.append("%s %s | 前摇 %.3f / 生效 %.3f / 后摇 %.3f" % [
+			marker, move.id,
+			move.windup_sec, move.active_sec, move.recovery_sec,
+		])
+	return lines
 
 
 func _current_weapon_name() -> String:
@@ -336,6 +383,8 @@ func _on_lab_command(line: String) -> String:
 			return _command_weapon(args)
 		"policy":
 			return _command_policy(args)
+		"timing":
+			return _command_timing(args)
 		"buffer":
 			return _command_buffer(args)
 		"hitconfirm":
@@ -404,6 +453,56 @@ func _command_policy(args: PackedStringArray) -> String:
 	]
 
 
+## The timing of a move comes from the configuration file, not from a command:
+## the file is the single source of truth, so the running game and the file can
+## never disagree. The commands here only look at it and control it.
+func _command_timing(args: PackedStringArray) -> String:
+	if args.size() < 2:
+		return "[error] 用法：lab timing <show|reload|reset>"
+	match args[1]:
+		"show":
+			return _timing_show()
+		"reload":
+			return _timing_reload()
+		"reset":
+			return _timing_reset()
+	return "[error] 用法：lab timing <show|reload|reset>"
+
+
+## Lists the phase durations of the current weapon and marks the moves the
+## configuration overrides.
+func _timing_show() -> String:
+	var definition := player.attack_component.get_weapon_definition()
+	if definition == null:
+		return "[error] 当前没有武器"
+	var lines: Array[String] = []
+	for index in definition.attack_moves.size():
+		var move := definition.attack_moves[index]
+		var source := ""
+		if timing_config != null and timing_config.is_overridden(move.id):
+			source = "（配置覆盖）"
+		lines.append("第%d段 %s%s | 前摇 %.3fs / 生效 %.3fs / 后摇 %.3fs" % [
+			index + 1, move.id, source,
+			move.windup_sec, move.active_sec, move.recovery_sec,
+		])
+	return "[lab] %s 的招式时长：\n%s" % [definition.display_name, "\n".join(lines)]
+
+
+func _timing_reload() -> String:
+	if timing_config == null:
+		return "[error] 实验室没有加载时长配置"
+	if timing_config.reload():
+		return "[lab] 已重载 %s" % timing_config.config_path
+	return "[error] 重载失败，保留上一次的配置"
+
+
+func _timing_reset() -> String:
+	if timing_config == null:
+		return "[error] 实验室没有加载时长配置"
+	var count := timing_config.reset()
+	return "[lab] 已恢复 %d 段招式的数据文件默认值（配置不再生效，直到文件改动或 lab timing reload）" % count
+
+
 func _command_buffer(args: PackedStringArray) -> String:
 	if args.size() < 2 or not args[1].is_valid_float():
 		return "[error] 用法：lab buffer <秒>，例如 lab buffer 0.18"
@@ -446,4 +545,5 @@ func _usage() -> String:
 		+ "  lab hp <生命值>                 目标生命上限\n" \
 		+ "  lab armor <on|off>              目标霸体\n" \
 		+ "  lab seed <整数>                 固定随机种子\n" \
+		+ "  lab timing <show|reload|reset>  招式时长配置（config/combat_timing.json）\n" \
 		+ "  lab stations                    列出工位"

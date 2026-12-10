@@ -19,6 +19,7 @@
 - 攻击可视化：玩家与敌人的攻击范围与当前阶段已可视化（前摇绿 / 生效红 / 后摇橙，角色头顶显示阶段与剩余时间），范围形状与招式判定框同源；规格见 [`docs/gameplay/HIT_AND_ATTACK.md`](docs/gameplay/HIT_AND_ATTACK.md)。
 - 背包与拾取：槽位制背包（武器 1 + 被动装备 + 消耗品）、走近按键拾取、武器替换与掉落回双拳已实现，含占位物品数据与自动化测试；规格见 [`docs/gameplay/INVENTORY.md`](docs/gameplay/INVENTORY.md)。敌人掉落表与局外内容尚未实现。
 - 战斗实验室：一张地图三个工位（攻击手感台 / 伤害标定台 / 战斗对练台），配训练木桩与白名单运行时调参命令，伤害分项由战斗侧提供；规格见 [`docs/engineering/TEST_SCENES.md`](docs/engineering/TEST_SCENES.md)。
+- 战斗手感调参：招式前摇/生效/后摇可用外部配置文件 `config/combat_timing.json` 覆盖，改完存盘即热重载（无需重启），删掉键即恢复数据文件默认值；规格见 [`docs/engineering/TEST_SCENES.md`](docs/engineering/TEST_SCENES.md) 第 7 节。
 - 工程：Godot 4.7.2 初始工程与输入原型已建立；当前启动主场景为横板战斗骨架。
 - Steam：计划发售平台（已确认）；发行日期、商店页、Steamworks 功能与交付流程：待规划。
 - Godot：初版工程锁定 4.7.2；渲染器、分辨率、测试框架、CI、导出配置及目标操作系统仍待确认。
@@ -93,7 +94,21 @@ godot --path . res://tests/scenes/combat_lab.tscn
 godot --path . res://tests/scenes/combat_lab.tscn -- --lab-station=damage
 ```
 
-实验室是一张三个工位的测试地图：攻击手感台、伤害标定台、战斗对练台。走到工位即进入，走出即重置；调试栏（**F9**）里输入 `lab help` 查看白名单调参命令（`goto` / `reset` / `weapon` / `policy` / `buffer` / `hitconfirm` / `def` / `hp` / `armor` / `seed`）。规格见 [`docs/engineering/TEST_SCENES.md`](docs/engineering/TEST_SCENES.md)。
+实验室是一张三个工位的测试地图：攻击手感台、伤害标定台、战斗对练台。走到工位即进入，走出即重置；调试栏（**F9**）里输入 `lab help` 查看白名单调参命令（`goto` / `reset` / `weapon` / `policy` / `buffer` / `hitconfirm` / `def` / `hp` / `armor` / `seed` / `timing`）。规格见 [`docs/engineering/TEST_SCENES.md`](docs/engineering/TEST_SCENES.md)。
+
+### 招式时长热重载配置
+
+`config/combat_timing.json` 用招式 id 覆盖前摇/生效/后摇，单位为秒，只写要改的字段：
+
+```json
+{
+	"moves": {
+		"move.fist.jab_left": { "windup": 0.12, "active": 0.08, "recovery": 0.22 }
+	}
+}
+```
+
+游戏运行中改这个文件并保存，半秒内自动生效，不需要重启。实验室 HUD 左上角常驻显示当前生效的时长，被配置覆盖的招式前面带 `*`；调试事件栏会记录 `TIMING 配置已应用：N 段招式`。删掉某个键即可让该招式恢复 `data/weapons/moves/*.tres` 里的默认值。配置文件只覆盖**招式时长**，不参与存档，导出后从 `res://` 只读。
 
 ### 无头运行战斗实验室测试
 
@@ -101,7 +116,7 @@ godot --path . res://tests/scenes/combat_lab.tscn -- --lab-station=damage
 godot --headless --path . --script res://tests/lab/combat_lab_tests.gd
 ```
 
-覆盖三个工位的存在与切换、玩家站位对齐、`lab` 命令白名单分发、伤害分项（基础 × 攻击 × 暴击 × 目标防御）与暴击倍率只作用一次、离开工位重置、走出对练台清场，以及玩家倒下后工位仍可继续使用。
+覆盖三个工位的存在与切换、玩家站位对齐、`lab` 命令白名单分发、伤害分项（基础 × 攻击 × 暴击 × 目标防御）与暴击倍率只作用一次、离开工位重置、走出对练台清场、玩家倒下后工位仍可继续使用，以及招式时长配置的覆盖生效、字段缺省不动、保存即热重载、删键恢复默认、坏文件拒绝且保留已生效值。
 
 ## 当前原型操作
 

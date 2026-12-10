@@ -1,9 +1,10 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://tests/scenes/combat_lab.gd" id="1_lab"]
 [ext_resource type="PackedScene" path="res://tests/scenes/stations/attack_station.tscn" id="3_attack"]
 [ext_resource type="PackedScene" path="res://tests/scenes/stations/damage_station.tscn" id="4_damage"]
 [ext_resource type="PackedScene" path="res://tests/scenes/stations/duel_station.tscn" id="5_duel"]
+[ext_resource type="Script" path="res://scripts/debug/combat_timing_config.gd" id="6_timing"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_floor"]
 size = Vector2(2800, 40)
@@ -77,6 +78,9 @@ position = Vector2(1540, 598)
 position = Vector2(420, 598)
 position_smoothing_enabled = true
 position_smoothing_speed = 8.0
+
+[node name="CombatTimingConfig" type="Node" parent="."]
+script = ExtResource("6_timing")
 
 [node name="CanvasLayer" type="CanvasLayer" parent="."]
 [node name="HUD" type="Control" parent="CanvasLayer"]
