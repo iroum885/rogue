@@ -56,7 +56,7 @@
 			"effects": [],
 			"next_move_index": 1,
 			"vfx_id": "vfx.hit.basic",
-			"shake_strength": 0.0
+			"shake_strength": 0.35
 		},
 		"move.fist.jab_right": {
 			"windup_sec": 0.25,
@@ -78,7 +78,7 @@
 			"effects": [],
 			"next_move_index": 2,
 			"vfx_id": "vfx.hit.basic",
-			"shake_strength": 0.0
+			"shake_strength": 0.45
 		},
 		"move.fist.push_palm": {
 			"windup_sec": 0.35,
@@ -100,7 +100,7 @@
 			"effects": [],
 			"next_move_index": -1,
 			"vfx_id": "vfx.hit.basic",
-			"shake_strength": 0.0
+			"shake_strength": 1.6
 		},
 		"move.sword.slash_1": {
 			"windup_sec": 0.14,
@@ -122,7 +122,7 @@
 			"effects": [],
 			"next_move_index": 1,
 			"vfx_id": "vfx.hit.basic",
-			"shake_strength": 0.0
+			"shake_strength": 0.8
 		},
 		"move.sword.slash_2": {
 			"windup_sec": 0.12,
@@ -144,7 +144,7 @@
 			"effects": [],
 			"next_move_index": 2,
 			"vfx_id": "vfx.hit.basic",
-			"shake_strength": 0.0
+			"shake_strength": 1.0
 		},
 		"move.sword.slash_3": {
 			"windup_sec": 0.24,
@@ -166,7 +166,7 @@
 			"effects": [],
 			"next_move_index": -1,
 			"vfx_id": "vfx.hit.basic",
-			"shake_strength": 0.0
+			"shake_strength": 1.8
 		},
 		"move.grunt.claw": {
 			"windup_sec": 0.5,
@@ -188,7 +188,7 @@
 			"effects": [],
 			"next_move_index": -1,
 			"vfx_id": "vfx.hit.basic",
-			"shake_strength": 0.0
+			"shake_strength": 0.5
 		}
 	}
 }

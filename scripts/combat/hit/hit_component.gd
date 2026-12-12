@@ -83,6 +83,7 @@ func receive_hit(info: HitInfo) -> HitOutcome:
 	outcome.target = get_parent()
 	outcome.info = info
 	outcome.hit_stop_sec = info.hit_stop_sec
+	outcome.shake_strength = info.shake_strength
 
 	if attributes == null:
 		return outcome

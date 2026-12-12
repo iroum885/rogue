@@ -1,4 +1,4 @@
-[gd_scene load_steps=18 format=3]
+[gd_scene load_steps=19 format=3]
 
 [ext_resource type="Script" path="res://scenes/characters/player/player_character.gd" id="1_player"]
 [ext_resource type="Script" path="res://scripts/input/input_router.gd" id="2_input"]
@@ -14,6 +14,7 @@
 [ext_resource type="Script" path="res://scripts/economy/inventory_component.gd" id="12_inventory"]
 [ext_resource type="Script" path="res://scripts/economy/pickup_component.gd" id="13_pickup"]
 [ext_resource type="Script" path="res://scripts/combat/attack/attack_range_visualizer.gd" id="14_visualizer"]
+[ext_resource type="Script" path="res://scripts/combat/feedback/hit_feedback.gd" id="15_feedback"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_player"]
 size = Vector2(30, 48)
@@ -70,6 +71,10 @@ post_hit_invulnerability_sec = 0.75
 [node name="HitComponent" type="Node2D" parent="."]
 script = ExtResource("6_hit")
 faction = &"player"
+
+[node name="HitFeedback" type="Node2D" parent="."]
+script = ExtResource("15_feedback")
+is_player = true
 
 [node name="KnockbackComponent" type="Node2D" parent="."]
 script = ExtResource("11_knockback")

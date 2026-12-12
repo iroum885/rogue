@@ -90,6 +90,7 @@ func build_hit_info(
 	info.hit_stun_sec = hit_stun_sec
 	info.knockback = knockback
 	info.hit_stop_sec = hit_stop_sec
+	info.shake_strength = shake_strength
 	info.forced_behavior = forced_behavior
 	info.effects = effects.duplicate()
 	info.lifesteal = lifesteal

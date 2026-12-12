@@ -25,6 +25,9 @@ var hit_stun_sec: float = 0.0
 var knockback: Vector2 = Vector2.ZERO
 ## Hit stop duration requested by the move.
 var hit_stop_sec: float = 0.0
+## How hard the screen shakes when this hit lands. It comes from the move
+## data, so a heavy attack shakes the view harder than a light one.
+var shake_strength: float = 0.0
 ## Behaviour state forced on the target, e.g. 受击 or 击飞.
 var forced_behavior: BehaviorState.Kind = BehaviorState.Kind.HIT
 ## Skill states applied on hit, e.g. 污垢 or 流血.

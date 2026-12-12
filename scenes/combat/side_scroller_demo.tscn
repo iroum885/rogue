@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scenes/combat/side_scroller_demo.gd" id="1_main"]
 [ext_resource type="PackedScene" path="res://scenes/characters/player/player_character.tscn" id="2_player"]
@@ -6,6 +6,7 @@
 [ext_resource type="Resource" path="res://data/weapons/iron_sword.tres" id="4_sword"]
 [ext_resource type="PackedScene" path="res://scenes/ui/menus/equipment_menu.tscn" id="5_menu"]
 [ext_resource type="Script" path="res://scripts/ui/ui_icon.gd" id="6_icon"]
+[ext_resource type="Script" path="res://scripts/combat/feedback/screen_shake.gd" id="7_shake"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_floor"]
 size = Vector2(1280, 40)
@@ -61,6 +62,11 @@ color = Color(0.19, 0.23, 0.32, 1)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="RightPillar"]
 shape = SubResource("RectangleShape2D_floor")
+
+[node name="Camera" type="Camera2D" parent="."]
+position = Vector2(640, 360)
+anchor_mode = 1
+script = ExtResource("7_shake")
 
 [node name="Player" parent="." instance=ExtResource("2_player")]
 position = Vector2(640, 560)

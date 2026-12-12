@@ -18,3 +18,4 @@ knockback = Vector2(430, -120)
 hit_stop_sec = 0.06
 next_move_index = -1
 vfx_id = &"vfx.hit.basic"
+shake_strength = 1.8

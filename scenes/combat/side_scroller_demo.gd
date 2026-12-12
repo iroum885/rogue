@@ -16,6 +16,7 @@ const HITSTOP_SLOWDOWN: float = 0.18
 const PLAYER_START: Vector2 = Vector2(640.0, FLOOR_Y - 52.0)
 
 @onready var player: PlayerCharacter = $Player
+@onready var camera: ScreenShake = $Camera
 @onready var enemy_container: Node2D = $Enemies
 @onready var items_container: Node2D = $Items
 @onready var wave_label: Label = $CanvasLayer/HUD/TopLeftPanel/Rows/WaveRow/WaveLabel
@@ -145,6 +146,9 @@ func _on_player_hit_landed(outcome: HitOutcome) -> void:
 		Engine.time_scale = HITSTOP_SLOWDOWN
 		_hitstop_timer = get_tree().create_timer(outcome.hit_stop_sec, true, false, true)
 		_hitstop_timer.timeout.connect(_on_hitstop_finished)
+	# The shake strength comes from the move that caused the hit, so a heavy
+	# attack shakes the screen harder than a light one.
+	camera.add_shake(outcome.shake_strength)
 	if _debug_module != null:
 		_debug_module.record_event("PLAYER hit %s for %d%s" % [
 			_describe_target(outcome.target), outcome.final_damage,
@@ -157,6 +161,7 @@ func _on_player_hit_landed(outcome: HitOutcome) -> void:
 
 
 func _on_enemy_hit_landed(outcome: HitOutcome, enemy: GruntEnemy) -> void:
+	camera.add_shake(outcome.shake_strength)
 	if _debug_module != null:
 		_debug_module.record_event("ENEMY %s hit %s for %d%s" % [
 			enemy.name, _describe_target(outcome.target), outcome.final_damage,

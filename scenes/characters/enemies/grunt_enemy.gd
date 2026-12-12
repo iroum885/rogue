@@ -17,9 +17,12 @@ const ATTACK_TRIGGER_RANGE_X: float = 42.0
 const ATTACK_TRIGGER_RANGE_Y: float = 31.0
 ## Seconds the body keeps the hit flash colour.
 const FLASH_DURATION: float = 0.24
+## Seconds the body takes to fade out after it dies.
+const DISSOLVE_DURATION: float = 0.32
 
 @onready var body_shape: Polygon2D = $BodyShape
 @onready var collision_shape: CollisionShape2D = $CollisionShape2D
+@onready var hurtbox: Hurtbox = $Hurtbox
 @onready var state_component: StateComponent = $StateComponent
 @onready var attributes: AttributesComponent = $AttributesComponent
 @onready var health_component: HealthComponent = $HealthComponent
@@ -160,6 +163,25 @@ func _on_invulnerability_changed(active: bool) -> void:
 func _on_died() -> void:
 	is_alive = false
 	collision_shape.set_deferred("disabled", true)
-	body_shape.color = Color(0.18, 0.16, 0.22, 0.45)
+	# The corpse must not keep fighting and must not take part in the
+	# collision any more: the attack is torn down and the hurtbox stops
+	# offering itself to the hitboxes of the other characters.
+	attack_component.cancel()
+	hit_component.close_hitbox()
+	hurtbox.set_deferred("monitorable", false)
 	died.emit()
-	queue_free()
+	_start_dissolve()
+
+
+## The body fades out instead of disappearing in the same frame, so the
+## death is readable. The enemy stays in the room until the fade is over,
+## which also gives the wave clear a moment to breathe.
+func _start_dissolve() -> void:
+	body_shape.color = Color(0.18, 0.16, 0.22, 0.45)
+	var tween := create_tween()
+	tween.set_parallel(true)
+	tween.tween_property(body_shape, "modulate:a", 0.0, DISSOLVE_DURATION)
+	tween.tween_property(
+		body_shape, "position:y", body_shape.position.y - 16.0, DISSOLVE_DURATION
+	)
+	tween.chain().tween_callback(queue_free)

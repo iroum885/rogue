@@ -26,6 +26,9 @@ var killed: bool = false
 var applied_effects: Array[Dictionary] = []
 ## Hit stop duration the attacker should honour.
 var hit_stop_sec: float = 0.0
+## How hard the screen should shake for this hit. It comes from the move
+## data, so the feedback follows the weapon instead of the other way round.
+var shake_strength: float = 0.0
 ## False when the hit was ignored (dead, invulnerable, same faction).
 var landed: bool = false
 
