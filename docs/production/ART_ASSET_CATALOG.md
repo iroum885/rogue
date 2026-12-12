@@ -1,6 +1,8 @@
 # 美术资源清单与替换台账
 
-> 本文是项目美术资源的唯一跟踪清单。**当前阶段所有美术内容均以程序化几何占位表示**；不得为占位阶段引入未经批准的最终美术素材。后续替换时，按资产 ID 更新状态和路径，尽量保持场景/数据引用稳定。
+> 本文是项目美术资源的唯一跟踪清单。**界面与特效仍以程序化几何占位表示**；玩家与杂兵已接入首版 AI 生成角色精灵表，状态为 `待验收`（生成完成，未由负责人验收美术效果）。不得把占位形状、配色当作最终美术决策。后续替换时，按资产 ID 更新状态和路径，尽量保持场景/数据引用稳定。
+>
+> 非占位资产的来源与授权登记在 [`ASSET_LICENSE_LEDGER.md`](ASSET_LICENSE_LEDGER.md)；角色动画规格见 [`../gameplay/ANIMATION.md`](../gameplay/ANIMATION.md)。
 
 ## 1. 使用规则
 
@@ -37,23 +39,50 @@
 
 | 资产 ID | 类别 | 名称 / 用途 | 使用位置 | 当前占位 | 最终需求 | 规格 | 当前文件/实现 | 最终文件路径 | 状态 | 替换验收 | 来源/授权 | 备注 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| `character.player.default` | 角色 | 玩家角色，移动/受击/攻击可读性 | 待接入 | 胶囊或圆形主体；阵营色；另用简单几何标识朝向 | 待设计：轮廓、武器表现、受击/闪避反馈 | 待定 | 未创建 | `assets/sprites/characters/player/` | 占位 | 方向、受击、攻击状态在目标视口下清晰；碰撞尺寸不因换图改变 | 项目内程序化占位 | MVP 核心资源 |
-| `enemy.grunt.default` | 敌人 | 基础近战敌人 | 待接入 | 与玩家不同颜色的圆/多边形；朝向由小形状提示 | 待设计：与其他敌人的轮廓区分、攻击预警 | 待定 | 未创建 | `assets/sprites/enemies/grunt/` | 占位 | 玩家能快速区分敌我、攻击状态和威胁方向 | 项目内程序化占位 |  |
+| `character.player.default` | 角色 | 玩家角色（双拳外观），移动/受击/攻击可读性 | `scenes/characters/player/player_character.tscn` 的 `BodyShape/Sprite`（`AnimatedSprite2D`）+ `CharacterAnimator` 节点 | 换精灵后 `Polygon2D` 本体透明化并隐藏 `FacingMarker`；朝向仍靠本体 `scale.x` 镜像 | 待设计：轮廓、武器表现、受击/闪避反馈；本轮暂按**扁平矢量卡通**执行（`PROJECT_DECISIONS.md` 的像素风未定稿） | 图集 288×288，单元格 48×48；10 个动画：`idle`(4)/`run`(6)/`jump`(4)/`dash`(3)/`hit`(2)/`knockdown`(3)/`death`(2)/`attack_a~c`(各 4)；逐行地面线对齐，运行时锚点落在脚底 | 已创建：`assets/sprites/characters/player/player_bare_fists_atlas.png` + `player_bare_fists_frames.tres` + `player_bare_fists_set.tres` | `assets/sprites/characters/player/` | 待验收 | 左右镜像朝向正确；受击与攻击状态在目标视口下可读；碰撞尺寸不变（30×48）；攻击击打帧与命中框开启时刻对齐 | 台账 `AL-001` / `AL-004`（负责人 2026-12-11 已确认授权） | 源 PNG 5.8 MB，按 Git LFS 入库；风格若变更只换图，动画系统与规格不变 |
+| `character.player.sword` | 角色 | 玩家角色（持铁剑外观），同一角色的武器变体 | 同上；由 `CharacterAnimationSet.weapon_id = weapon.sword.iron` 选中，拾取铁剑时切换 | 同上（换精灵后本体透明化） | 同上；剑身轮廓与握持方向待设计 | 图集 288×288，单元格 48×48；动画与 `character.player.default` 一一对应 | 已创建：`assets/sprites/characters/player/player_iron_sword_atlas.png` + `player_iron_sword_frames.tres` + `player_iron_sword_set.tres` | `assets/sprites/characters/player/` | 待验收 | 与双拳版脚底落在同一像素；换装瞬间无跳变；丢武器回落双拳 | 台账 `AL-002` / `AL-004`（负责人 2026-12-11 已确认授权） | 与裸拳版由同一段角色描述生成，因参考图通道不可用存在轻微造型漂移；无匹配武器外观时回落到空 `weapon_id` 的兜底外观 |
+| `enemy.grunt.default` | 敌人 | 基础近战敌人 | `scenes/characters/enemies/grunt_enemy.tscn` 的 `BodyShape/Sprite` + `CharacterAnimator` 节点 | 换精灵后 `Polygon2D` 本体透明化并隐藏 `Eye` 节点 | 待设计：与其他敌人的轮廓区分、攻击预警 | 图集 240×160，单元格 40×40；6 个动画：`idle`(4)/`walk`(6)/`hit`(2)/`knockdown`(3)/`death`(2)/`claw`(4)；脚底对齐 | 已创建：`assets/sprites/characters/enemies/grunt/grunt_atlas.png` + `grunt_frames.tres` + `grunt_set.tres` | `assets/sprites/enemies/grunt/` | 待验收 | 玩家能快速区分敌我、攻击状态和威胁方向；与玩家体型区分明显；受击闪白与死亡消散仍可读 | 台账 `AL-003` / `AL-004`（负责人 2026-12-11 已确认授权） | 源 PNG 5.3 MB，按 Git LFS 入库；`claw` 动画的击打帧落在 ACTIVE 期 |
 | `combat.projectile.basic` | 特效/投射物 | 基础投射物/远程攻击 | 待接入 | 高对比小圆/菱形 | 待设计：飞行轨迹、命中反馈与阵营区分 | 尺寸/寿命待定 | 未创建 | `assets/vfx/projectiles/` | 占位 | 高密度战斗中清晰可见，不遮挡主体；命中点可辨识 | 项目内程序化占位 |  |
 | `environment.room.floor` | 环境 | 房间地面 | 待接入 | 纯色背景或简单网格/几何块 | 待设计：不抢主体注意力，支持房间识别 | 目标视口待定 | 未创建 | `assets/sprites/environment/floors/` | 占位 | 不降低角色、敌人、弹幕和掉落物可读性 | 项目内程序化占位 |  |
 | `environment.room.boundary` | 环境 | 墙体/房间边界 | 待接入 | 简单矩形/多边形边界 | 待设计：轮廓、遮挡关系及出口视觉提示 | 待定 | 未创建 | `assets/sprites/environment/rooms/` | 占位 | 边界与碰撞一致，出口/障碍可辨认 | 项目内程序化占位 |  |
 | `ui.icon.health` | UI 图标 | 生命值图标/指示 | 待接入 | 圆形/十字等纯色几何符号 | 待设计：符合 UI 图标体系，可缩放辨识 | 像素尺寸待定 | 未创建 | `assets/sprites/ui/icons/` | 占位 | HUD 缩放和不同背景下保持可读 | 项目内程序化占位 |  |
 | `ui.icon.currency` | UI 图标 | 局内货币/资源图标 | 待接入 | 菱形/圆形几何符号 | 待设计：与生命、经验等资源语义区分 | 像素尺寸待定 | 未创建 | `assets/sprites/ui/icons/` | 占位 | 玩家能与其他资源图标快速区分 | 项目内程序化占位 |  |
-| `ui.panel.equipment` | UI 面板 | 属性菜单面板（查看并丢弃身上装备） | `scenes/ui/menus/equipment_menu.tscn`（半透明深色矩形 + 分区文字行 + 系统主题按钮） | 待设计：面板层级、背景质感、分区图标与「丢弃」按钮样式 | 1280×720 视口内居中，约 760×552 | 已创建（几何占位） | `assets/sprites/ui/panels/` | 占位 | 打开即暂停；装备名与键位提示清晰可读；不遮挡战斗主体 | 项目内程序化占位 | 美术规格未定，替换时只改样式不改布局 |
-| `vfx.hit.basic` | 特效 | 通用受击/命中反馈 | 待接入 | 短暂几何闪光/线段 | 待设计：命中强度、方向和阵营/元素表现 | 时长/帧数待定 | 未创建 | `assets/vfx/hit/` | 占位 | 不遮挡战斗主体，命中反馈及时且层级正确 | 项目内程序化占位 |  |
-| `weapon.sword.iron` | 武器 | 初始近战武器「铁剑」 | `data/weapons/iron_sword.tres`（`WeaponDefinition`） | 暂用角色本体的攻击框可视化，无独立武器外观节点 | 待设计：剑身轮廓、握持方向、三段挥砍的轨迹差异；攻击框与视觉须同源 | 待定 | 未创建（`visual_scene` 为空） | `assets/sprites/weapons/sword/` | 占位 | 三段招式分别可读；视觉形状与命中判定一致 | 项目内程序化占位 | 数据已就绪，替换时只改 `visual_scene`，不改判定 |
-| `weapon.fist.bare` | 武器 | 空手固有招式「双拳」 | `data/weapons/bare_fists.tres` + `scenes/weapons/bare_fists.tscn` | 暂用角色本体的攻击框可视化，无独立外观节点 | 待设计：左右手出拳的区分（左手/右手/双手推掌三段）、拳头朝向与出拳轨迹；攻击框与视觉须同源 | 待定 | 未创建（`visual_scene` 为空） | `assets/sprites/weapons/fist/` | 占位 | 三段能分辨出不同用手；判定形状与命中一致 | 项目内程序化占位 | 双拳没有实体外观，最终形态可能是「手臂/拳套」表现而非独立道具 |
+| `ui.panel.equipment` | UI 面板 | 属性菜单面板（查看并丢弃身上装备） | `scenes/ui/menus/equipment_menu.tscn` | Theme 的 `PanelContainer` 样式（深色底 + 描边 + 圆角）+ 命名文字样式（`MenuTitle` / `SectionTitle` / `MenuRow` / `MenuHint`）；面板高度随内容自适应 | 待设计：面板层级、背景质感、分区图标与「丢弃」按钮样式 | 1280×720 视口内居中，宽 700 | 已创建（几何占位） | `assets/sprites/ui/panels/` | 占位 | 打开即暂停；装备名与键位提示清晰可读；不遮挡战斗主体 | 项目内程序化占位 | 美术规格未定，替换时只改样式不改布局 |
+| `vfx.hit.basic` | 特效 | 通用受击/命中反馈 | `scripts/combat/feedback/hit_feedback.gd`（玩家与敌人场景各挂一个节点，自动监听自身受击） | 命中火花（`CPUParticles2D` + 程序化圆点纹理）+ 浮空伤害数字（`DamageNumber` 自绘） | 待设计：命中强度、方向和阵营/元素表现 | 时长/帧数待定 | 已创建（几何占位） | `assets/vfx/hit/` | 占位 | 不遮挡战斗主体，命中反馈及时且层级正确 | 项目内程序化占位 | 伤害数字是世界坐标锚定，不跟随角色移动 |
+| `ui.theme.game` | UI | 项目界面主题（面板、按钮、进度条与命名文字样式） | `project.godot` 的 `gui/theme/custom`，全项目 `Control` 继承 | 由 `tools/build_ui_theme.gd` 依据 `scripts/ui/ui_palette.gd` 的色板生成的 Theme 资源 | 待设计：最终字体、面板质感、按钮形态与描边风格 | 1280×720 视口内设计 | 已创建（几何占位） | `assets/ui/theme/game_theme.tres` | 占位 | 改色板后重新生成；生成物与色板一致（由 `tests/ui/ui_theme_tests.gd` 校验）；全项目 Control 外观一致 | 项目内程序化占位 | **主题是生成物，不要手工编辑 `.tres`**；改色板后运行生成器 |
+| `ui.icon.set` | UI 图标 | 界面图标组（生命 / 货币 / 武器 / 消耗品 / 被动装备 / 通用物品） | `scenes/combat/side_scroller_demo.tscn` 的 HUD；`scenes/ui/menus/equipment_menu.tscn` 运行时生成的物品行 | `scripts/ui/ui_icon.gd` 程序化矢量绘制，随控件缩放，不依赖纹理与过滤设置 | 待设计：统一的图标语言、描边与配色 | 建议 32×32 基准，可缩放 | 已创建（几何占位） | `assets/sprites/ui/icons/` | 占位 | 每个图标语义正确；缩放后不糊；与 HUD 面板配色一致 | 项目内程序化占位 | 图标 id 与本表资产 ID 对应，替换时只改绘制实现 |
+| `ui.panel.hud` | UI 面板 | 战斗 HUD 面板（波次与生命条 / 携带栏） | `scenes/combat/side_scroller_demo.tscn` 的 `CanvasLayer/HUD` | Theme 的 `PanelContainer` 样式 + 命名文字样式（`HudTitle` / `HudValue` / `HudHint`）+ 生命条 `ProgressBar` | 待设计：面板外框、血条形态、层级与不遮挡战斗主体的规则 | 1280×720 视口内设计 | 已创建（几何占位） | `assets/sprites/ui/panels/` | 占位 | HUD 不遮挡战斗主体与拾取提示；血条与数字一致 | 项目内程序化占位 | 布局与样式分离：换皮只改 Theme，不动场景布局 |
+| `vfx.enemy.dissolve` | 特效 | 敌人死亡消散 | `scenes/characters/enemies/grunt_enemy.gd` 的 `_start_dissolve()` | 身体颜色变暗 + 0.32 秒淡出上浮 | 待设计：消散方式（溶解/破碎/灰烬）与持续时间 | 时长 0.32 秒 | 已创建（几何占位） | `assets/vfx/enemy/` | 占位 | 死亡可读；消散期间尸体不再被击中或攻击 | 项目内程序化占位 | 消散期间敌人仍在场景中，会延后一波清理 |
+| `vfx.camera.shake` | 特效 | 命中屏幕震动 | `scenes/combat/side_scroller_demo.tscn` 的 `Camera`（`scripts/combat/feedback/screen_shake.gd`） | 摄像机 `offset` 的衰减随机抖动，强度来自招式数据的 `shake_strength` | 待设计：震动曲线、最大幅度与是否按武器区分 | 最大 offset 20 px，衰减系数 6 | 已创建（几何占位） | `assets/vfx/`（若改为后处理） | 占位 | 强度与招式数据一致；不降低命中可读性 | 项目内程序化占位 | 强度写在 `AttackMoveDefinition.shake_strength`，可用 `config/weapons.json` 调 |
+| `weapon.sword.iron` | 武器 | 初始近战武器「铁剑」 | `data/weapons/iron_sword.tres`（`WeaponDefinition`）；外观由 `CharacterAnimationSet.weapon_id` 选择 | 外观**并入角色精灵表** `character.player.sword`（剑烘焙在角色帧里），仍无独立武器节点，`visual_scene` 为空 | 待设计：剑身轮廓、握持方向、三段挥砍的轨迹差异；攻击框与视觉须同源 | 单元格 48×48；三段挥砍分别对应 `attack_a`/`attack_b`/`attack_c` | 已创建（并入角色图集） | `assets/sprites/weapons/sword/`（若改为独立武器节点） | 待验收 | 三段招式分别可读；视觉形状与命中判定一致 | 随 `character.player.sword`（台账 `AL-002`） | **本轮取舍**：不拆独立武器节点。若后续要做「换一把剑就换外观」，需新增按 `weapon_id` 索引的武器外观资源 |
+| `weapon.fist.bare` | 武器 | 空手固有招式「双拳」 | `data/weapons/bare_fists.tres` + `scenes/weapons/bare_fists.tscn`；外观由 `CharacterAnimationSet.weapon_id` 选择 | 外观为角色精灵表 `character.player.default`（无持物造型），`visual_scene` 仍为空 | 待设计：左右手出拳的区分（左手/右手/双手推掌三段）、拳头朝向与出拳轨迹；攻击框与视觉须同源 | 单元格 48×48；三段分别对应 `attack_a`/`attack_b`/`attack_c` | 已创建（并入角色图集） | `assets/sprites/weapons/fist/`（若改为独立外观） | 待验收 | 三段能分辨出不同用手；判定形状与命中一致 | 随 `character.player.default`（台账 `AL-001`） | 双拳没有实体外观，最终形态可能是「手臂/拳套」表现而非独立道具 |
 | `item.pickup.generic` | 道具 | 通用地面掉落物（武器/被动/消耗品共用） | `scenes/world/pickups/pickup_item.tscn` 的 `Icon` | 22×22 方块 `Polygon2D`，颜色按物品类型区分（武器金/被动蓝/消耗品绿），上方带名称 `Label` | 待设计：掉落物的轮廓语言、类型区分、拾取高亮与被拾取消散表现 | 待定 | 已创建（`scenes/world/pickups/pickup_item.tscn`） | `assets/sprites/items/` | 占位 | 不与角色、敌人、弹幕混淆；地面可读且不抢主体注意力；类型颜色与 HUD 角标一致 | 项目内程序化占位 | 一个场景承担所有类型，最终美术可能拆分为按类型区分的独立掉落物 |
 | `item.consumable.herbal_drink` | 道具 | 占位消耗品「草药饮剂」 | `data/items/consumable_herbal_drink.tres` | HUD 角标暂用文字，无图标 | 待设计：瓶身/药剂外观与「恢复类消耗品」语义 | 待定 | 未创建（`icon_scene` 为空） | `assets/sprites/items/consumable/` | 占位 | 与其它消耗品可区分；缩放后仍可辨认 | 项目内程序化占位 | 原型占位物品，数值见 `docs/gameplay/INVENTORY.md` |
 | `item.equipment.heavy_belt` | 道具 | 占位被动装备「沉重腰带」 | `data/items/equipment_heavy_belt.tres` | HUD 角标暂用文字，无图标 | 待设计：护甲类被动装备外观与「防御向」语义 | 待定 | 未创建（`icon_scene` 为空） | `assets/sprites/items/equipment/` | 占位 | 与其它被动装备可区分；缩放后仍可辨认 | 项目内程序化占位 | 原型占位物品，防御 +20% 为原型数值 |
 | `item.equipment.swift_boots` | 道具 | 占位被动装备「疾行靴」 | `data/items/equipment_swift_boots.tres` | HUD 角标暂用文字，无图标 | 待设计：速度类被动装备外观与「移速向」语义 | 待定 | 未创建（`icon_scene` 为空） | `assets/sprites/items/equipment/` | 占位 | 与其它被动装备可区分；缩放后仍可辨认 | 项目内程序化占位 | 原型占位物品，移速 +10% 为原型数值 |
 
 > 上述行是规划占位，不表示这些场景或资源已实现。新增实际资源后，替换“待接入/未创建”等字段，并关联任务或 PR。
+
+### 3.1 角色精灵表流水线
+
+角色外观走一条固定的「源图 → 图集 → 外观资源」链路，三个环节都可复现：
+
+```text
+AI 生成源图（洋红底 + 规则网格 + 白分隔线）
+  → tools/build_sprite_sheets.gd
+      · 按颜色规则抠除洋红背景与白色分隔线
+      · 按 uniform 网格切分单元格
+      · 逐行对齐地面线（脚底落在同一像素）
+      · 预乘 alpha 面积平均降采样到游戏实际尺寸
+  → *_atlas.png + *_frames.tres（SpriteFrames）
+  → *_set.tres（CharacterAnimationSet：状态/招式 → 动画）
+  → CharacterAnimator → 场景里的 AnimatedSprite2D
+```
+
+- 源图的**完整提示词**记录在 [`sprite_source_requests/`](sprite_source_requests/)，来源与授权在 [`ASSET_LICENSE_LEDGER.md`](ASSET_LICENSE_LEDGER.md)。
+- 图集、`SpriteFrames` 与 `CharacterAnimationSet` 都是**生成物**，不手工编辑；改源图后重新跑工具。
+- 换武器外观只需新增一份 `*_set.tres` 并挂到角色的 `animation_sets`，不改动画组件代码。
+- 动画规格（状态映射、攻击相位帧、锚点）见 [`../gameplay/ANIMATION.md`](../gameplay/ANIMATION.md)。
 
 ## 4. 替换流程
 

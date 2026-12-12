@@ -7,8 +7,9 @@
 - Agent 开始工作：先读 [`AGENTS.md`](AGENTS.md)，根据任务路由读取 `docs/` 中对应的规范。
 - 项目规则与待确认配置：[`docs/PROJECT_DECISIONS.md`](docs/PROJECT_DECISIONS.md)。
 - 人类维护者可从 [`docs/engineering/REPOSITORY_STRUCTURE.md`](docs/engineering/REPOSITORY_STRUCTURE.md) 浏览仓库目录约定。
-- 美术资源占位与后续替换请维护 [`docs/production/ART_ASSET_CATALOG.md`](docs/production/ART_ASSET_CATALOG.md)；当前美术统一先用几何占位。
-- 武器、装备、技能、敌人和输入模块设计从 [`docs/gameplay/README.md`](docs/gameplay/README.md) 进入，分别维护在对应设计文档中。
+- 美术资源占位与后续替换请维护 [`docs/production/ART_ASSET_CATALOG.md`](docs/production/ART_ASSET_CATALOG.md)；界面与特效当前统一先用几何占位，角色外观已接入首版 AI 生成精灵表。
+- 非占位资产的来源与授权登记在 [`docs/production/ASSET_LICENSE_LEDGER.md`](docs/production/ASSET_LICENSE_LEDGER.md)；生成服务的商用与再分发条款已由负责人于 2026-12-11 确认，署名与地区披露要求仍待发布前核对。
+- 武器、装备、技能、敌人和输入模块设计从 [`docs/gameplay/README.md`](docs/gameplay/README.md) 进入，分别维护在对应设计文档中；角色动画规格见 [`docs/gameplay/ANIMATION.md`](docs/gameplay/ANIMATION.md)。
 - 输入初版键鼠与 Xbox 手柄映射已配置在 Godot 4.7.2 InputMap，并有可运行的几何演示场景；实体手柄测试待做。规格见 [`docs/gameplay/INPUT_MODULE.md`](docs/gameplay/INPUT_MODULE.md)。
 
 ## 当前状态
@@ -17,6 +18,9 @@
 - 状态模块：已实现每角色一个的状态实例（行为状态打断/改变、技能状态施加/消除、属性状态百分比增减与三类查询），已挂接到玩家与敌人；规格见 [`docs/gameplay/STATE_MODULE.md`](docs/gameplay/STATE_MODULE.md)。
 - 战斗设计：击中组件、命中属性快照、攻击状态机（前摇/生效/后摇与连段）、武器招式数据与角色组件装配已实现并接入玩家与敌人；规格见 [`docs/gameplay/HIT_AND_ATTACK.md`](docs/gameplay/HIT_AND_ATTACK.md)。
 - 攻击可视化：玩家与敌人的攻击范围与当前阶段已可视化（前摇绿 / 生效红 / 后摇橙，角色头顶显示阶段与剩余时间），范围形状与招式判定框同源；规格见 [`docs/gameplay/HIT_AND_ATTACK.md`](docs/gameplay/HIT_AND_ATTACK.md)。
+- 界面主题：全项目共用一套 Theme（面板、按钮、进度条与命名文字样式）。色板集中在 `scripts/ui/ui_palette.gd`，主题由 `tools/build_ui_theme.gd` 生成，属于**生成物**，改色板后重新生成而不是手工编辑 `.tres`。HUD 重做为「波次与生命条」面板（左上）与「携带」栏（右上），属性菜单改为高度随内容自适应的面板，每个物品行带一枚程序化矢量图标并有选中高亮；清单见 [`docs/production/ART_ASSET_CATALOG.md`](docs/production/ART_ASSET_CATALOG.md)。
+- 打击感：命中时在受击位置浮出伤害数字并迸出火花，受击角色闪白；屏幕震动强度来自招式数据的 `shake_strength`（可用 `config/weapons.json` 调），敌人死亡时淡出消散而非瞬间消失。命中停顿沿用既有实现。
+- 角色外观：玩家（双拳 / 持铁剑两套）与杂兵接入首版 AI 生成精灵表。源图走「洋红底 + 规则网格」约定，由 `tools/build_sprite_sheets.gd` 抠背景、切分、逐行对齐地面线并降采样成透明图集与 `SpriteFrames`；运行时由 `CharacterAnimator` 按行为状态与**攻击相位时钟**选帧，击打帧与命中框开启时刻对齐，前摇被属性压缩时自动跟随；拾取铁剑即切换持剑外观。规格见 [`docs/gameplay/ANIMATION.md`](docs/gameplay/ANIMATION.md)。
 - 背包与拾取：槽位制背包（武器 1 + 被动装备 + 消耗品）、走近按键拾取、武器替换与掉落回双拳已实现，含占位物品数据与自动化测试；规格见 [`docs/gameplay/INVENTORY.md`](docs/gameplay/INVENTORY.md)。敌人掉落表与局外内容尚未实现。
 - 战斗实验室：一张地图四个工位（输入序列台 / 攻击手感台 / 伤害标定台 / 战斗对练台），配训练木桩与白名单运行时调参命令，伤害分项由战斗侧提供；规格见 [`docs/engineering/TEST_SCENES.md`](docs/engineering/TEST_SCENES.md)。
 - 战斗手感调参：武器与招式的属性（前摇/生效/后摇、伤害、攻击框、击退等）可用外部配置文件 `config/weapons.json` 覆盖，改完存盘即热重载（无需重启），删掉键即恢复数据文件默认值；规格见 [`docs/engineering/TEST_SCENES.md`](docs/engineering/TEST_SCENES.md) 第 7 节。
@@ -94,6 +98,50 @@ godot --headless --path . --script res://tests/combat/movement_cancel_tests.gd
 ```
 
 走真实玩家场景与真实输入路径，覆盖移动打断攻击：前摇与后摇里按住方向键立即取消攻击且移动状态不被覆盖、生效期移动打不断攻击（优先级拒绝）且身体仍被独占、起手时已按住方向键则攻击当帧被取消、`LOCK` 策略仍然独占身体。
+
+### 无头运行界面与打击感测试
+
+```powershell
+godot --headless --path . --script res://tests/ui/ui_theme_tests.gd
+godot --headless --path . --script res://tests/combat/hit_feedback_tests.gd
+```
+
+`ui_theme_tests.gd` 校验主题确实来自色板且已接入运行中的工程（手工改 `.tres` 会失败）、HUD 的生命条与图标随角色状态更新、属性菜单的物品行有图标与选中高亮；`hit_feedback_tests.gd` 校验震动强度从招式数据一路传到命中结果、受击生成伤害数字而无效命中不生成、屏幕震动会衰减并让摄像机归位、敌人死亡后先淡出再移除。两者同样以退出码 0/1 表示全部通过或存在失败。
+
+### 无头运行角色动画测试
+
+```powershell
+godot --headless --path . --script res://tests/combat/character_animator_tests.gd
+```
+
+校验图集动画名与帧数、背景已抠净、行为状态到动画的映射、攻击相位帧（击打帧必须落在生效期，前摇被压缩 90% 后仍指向同一帧）以及武器换装回落到兜底外观。退出码 0/1 表示全部通过或存在失败。
+
+### 重新生成界面主题
+
+```powershell
+godot --headless --path . --script res://tools/build_ui_theme.gd
+```
+
+界面主题是生成物：`scripts/ui/ui_palette.gd` 是色板的唯一真源。改色板后运行上面的命令重新生成 `assets/ui/theme/game_theme.tres`，**不要手工编辑 `.tres`**——`tests/ui/ui_theme_tests.gd` 会比对生成物与色板，手改会失败。
+
+### 重新生成角色精灵表
+
+```powershell
+godot --headless --path . --import
+godot --headless --path . --script res://tools/build_sprite_sheets.gd
+```
+
+源精灵表放在 `assets/sprites/characters/**`（洋红底 + 规则网格 + 细白分隔线），工具按颜色规则抠掉背景与分隔线，按 uniform 网格切分，逐行对齐地面线，再按**预乘 alpha 的面积平均**降采样到游戏实际尺寸（玩家 48 px、杂兵 40 px），输出 `*_atlas.png` 与 `*_frames.tres`。这些产物都是**生成物**，不要手工编辑。
+
+第一步的 `--import` 不能省：`SpriteFrames` 引用的是导入后的纹理，先导入再切图。图集字节稳定，重复运行不会破坏 `.import`。源图的原始生成提示词保存在 [`docs/production/sprite_source_requests/`](docs/production/sprite_source_requests/)，来源与授权见 [`docs/production/ASSET_LICENSE_LEDGER.md`](docs/production/ASSET_LICENSE_LEDGER.md)。
+
+### 截取界面截图
+
+```powershell
+godot --path . --script res://tools/capture_screenshot.gd -- res://scenes/combat/side_scroller_demo.tscn out.png --frames 120
+```
+
+用于在没有人工操作的情况下检查界面外观。`--frames` 控制截图前运行的帧数，`--open` 指定截图前打开的面板路径，`--press` 模拟按键（逗号分隔，可带按住帧数，例如 `move_right:45,pickup:1`），`--settle` 指定按键之后再等多少帧再截图（用来抓攻击生效帧这类还在播放中的画面）。该命令需要显示器，不能加 `--headless`，因为无头渲染器不绘制画面。
 
 ### 运行战斗实验室
 

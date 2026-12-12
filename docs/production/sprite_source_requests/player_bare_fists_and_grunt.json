@@ -1,0 +1,18 @@
+{
+  "requests": [
+    {
+      "prompt": "A sprite sheet for a 2D action game, flat vector cartoon style, on a pure flat solid magenta background (#FF00FF).\n\nCHARACTER, identical in every cell: a stylized side-view human adventurer facing right, athletic build, about three heads tall, short dark-teal hood, slate-blue tunic and trousers, wrapped forearms, bare fists, small gold belt buckle, dark boots, light tan skin. Strong readable silhouette, simple flat shapes, one thin dark outline, no gradient, no texture, no shadow cast on the ground.\n\nLAYOUT: a strict regular grid of 6 columns and 10 rows, 60 equal cells, thin light-gray separator lines between cells. Each cell holds exactly one pose of that same character, drawn at exactly the same size, with the feet on the same horizontal line inside the cell. Rows top to bottom, and inside a row left to right:\nrow 1 - idle, 4 frames: subtle breathing, arms relaxed. 2 cells empty.\nrow 2 - run cycle, 6 frames: a full stride cycle, arms pumping. 0 cells empty.\nrow 3 - jump, 4 frames: crouch and launch, rising, falling, landing squash. 2 cells empty.\nrow 4 - dash, 3 frames: leaning forward, mid slide, recovering. 3 cells empty.\nrow 5 - hit reaction, 2 frames: recoiling back, staggering. 4 cells empty.\nrow 6 - knocked down, 3 frames: falling to the ground, lying on the ground, getting up. 3 cells empty.\nrow 7 - death, 2 frames: staggering backward, collapsed on the ground. 4 cells empty.\nrow 8 - attack A, left jab, 4 frames: wind up, strike, follow through, recover. 2 cells empty.\nrow 9 - attack B, right jab, 4 frames: wind up, strike, follow through, recover. 2 cells empty.\nrow 10 - attack C, two-handed forward palm push, 4 frames: wind up, push, follow through, recover. 2 cells empty.\n\nEvery empty cell is plain flat magenta, and every cell background is the same flat solid magenta. No text, no labels, no numbers, no watermark, no ground line, no cast shadow, no border around the sheet.",
+      "aspect_ratio": "3:5",
+      "area": "2K",
+      "output_format": "png",
+      "output_file": "player_bare_fists"
+    },
+    {
+      "prompt": "A sprite sheet for a 2D action game, flat vector cartoon style, on a pure flat solid magenta background (#FF00FF).\n\nCHARACTER, identical in every cell: a stylized side-view hunched beast enemy facing right, about two and a half heads tall, lumpy dark crimson hide, grey bare arms with long claws, small yellow eyes, hunched back, short legs, stubby tail. Strong readable silhouette, simple flat shapes, one thin dark outline, no gradient, no texture, no shadow cast on the ground.\n\nLAYOUT: a strict regular grid of 6 columns and 6 rows, 36 equal cells, thin light-gray separator lines between cells. Each cell holds exactly one pose of that same character, drawn at exactly the same size, with the feet on the same horizontal line inside the cell. Rows top to bottom, and inside a row left to right:\nrow 1 - idle, 4 frames: shifting weight, claws flexing. 2 cells empty.\nrow 2 - walk, 6 frames: a shambling stride cycle. 0 cells empty.\nrow 3 - hit reaction, 2 frames: recoiling back, staggering. 4 cells empty.\nrow 4 - knocked down, 3 frames: falling to the ground, lying on the ground, getting up. 3 cells empty.\nrow 5 - death, 2 frames: staggering backward, collapsed on the ground. 4 cells empty.\nrow 6 - claw attack, 4 frames: wind up, claw swipe, follow through, recover. 2 cells empty.\n\nEvery empty cell is plain flat magenta, and every cell background is the same flat solid magenta. No text, no labels, no numbers, no watermark, no ground line, no cast shadow, no border around the sheet.",
+      "aspect_ratio": "1:1",
+      "area": "2K",
+      "output_format": "png",
+      "output_file": "grunt"
+    }
+  ]
+}

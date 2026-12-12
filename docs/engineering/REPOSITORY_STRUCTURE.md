@@ -24,7 +24,9 @@
 │   ├── fonts/
 │   ├── materials/
 │   ├── sprites/{characters,enemies,weapons,items,environment,ui}/
+│   │   └── characters/{player,enemies/}   # 角色精灵表；敌人按族群分目录
 │   ├── tilesets/
+│   ├── ui/theme/                   # 项目界面主题（生成物，见 tools/build_ui_theme.gd）
 │   └── vfx/
 ├── config/                           # 开发期可热重载的外部配置文件
 ├── data/{characters,enemies,items,rooms,upgrades,weapons}/
@@ -60,7 +62,7 @@
 - `scripts/`：跨场景逻辑、系统服务和复用组件。
 - `addons/`：经过审批的第三方插件；保留许可证与来源。
 - `tests/`：自动测试、固定种子测试场景和复现用例。
-- `tools/`：可复用导入、校验、构建辅助工具；不存放个人临时脚本。
+- `tools/`：可复用导入、校验、构建辅助工具；不存放个人临时脚本。当前有 `build_ui_theme.gd`（由色板生成界面主题）、`build_sprite_sheets.gd`（把 AI 生成的源精灵表切成透明图集与 `SpriteFrames`）与 `capture_screenshot.gd`（截取场景截图，用于检查界面外观）。
 - `docs/`：规范、玩法规格、管线说明与决策记录。
 
 同一内容维持单一权威来源，避免参数同时散落在场景、脚本常量和重复数据文件。
@@ -89,3 +91,10 @@
 不得提交 `.godot/`、临时导出目录、编辑器个人布局、崩溃日志和本机缓存。Godot UID 元数据（例如 `.gd.uid`）和场景 UID 引用应按项目版本需求入库；不要宽泛忽略所有 `*.uid`。原始可编辑源资产和导入设置应入库。
 
 资源体积大时先统一 Git LFS/资产管理方案和阈值；不可只在个人机器配置。
+
+**当前入库策略（负责人 2026-12-11 确认）**
+
+- **阈值**：单个文件 ≥ 2 MiB，或属于「可编辑原始素材」的文件，走 **Git LFS**。
+- **源素材**：角色精灵表的源图（`assets/sprites/characters/**` 下三张 PNG，单张 5–6 MiB）按 LFS 入库，规则写在仓库根目录 `.gitattributes`；新增源素材时把路径补进该文件。
+- **运行期资源**：切好的图集（`*_atlas.png`）只有几十 KB，保持普通 git 对象，保证克隆下来即可运行，不需要先拉 LFS。
+- **本地环境**：参与协作的机器需安装 `git-lfs` 并执行 `git lfs install`；LFS 未安装时拉取会得到指针文件而非真实图片。
