@@ -21,6 +21,9 @@ const FLASH_DURATION: float = 0.24
 const DISSOLVE_DURATION: float = 0.32
 
 @onready var body_shape: Polygon2D = $BodyShape
+@onready var sprite: AnimatedSprite2D = $BodyShape/Sprite
+@onready var eye: Polygon2D = $BodyShape/Eye
+@onready var animator: CharacterAnimator = $CharacterAnimator
 @onready var collision_shape: CollisionShape2D = $CollisionShape2D
 @onready var hurtbox: Hurtbox = $Hurtbox
 @onready var state_component: StateComponent = $StateComponent
@@ -51,6 +54,11 @@ func _ready() -> void:
 	health_component.health_changed.connect(_on_health_changed)
 	health_component.invulnerability_changed.connect(_on_invulnerability_changed)
 	attack_component.attack_started.connect(_on_attack_started)
+	# The eye is a hint for the placeholder body.  The sprite shows the face
+	# on its own, so the eye only stays for a character without art.
+	if animator != null and animator.has_sprite():
+		eye.visible = false
+	_set_body_color(Color(0.93, 0.32, 0.35), Color(1, 1, 1))
 
 
 func setup(target: PlayerCharacter, wave: int) -> void:
@@ -141,7 +149,7 @@ func _update_flash(delta: float) -> void:
 		return
 	_flash_remaining -= delta
 	if _flash_remaining <= 0.0 and is_alive:
-		body_shape.color = Color(0.93, 0.32, 0.35)
+		_set_body_color(Color(0.93, 0.32, 0.35), Color(1, 1, 1))
 
 
 func _on_attack_started(_move: AttackMoveDefinition, _index: int) -> void:
@@ -152,12 +160,28 @@ func _on_health_changed(_current: int, _maximum: int) -> void:
 	if not is_alive:
 		return
 	_flash_remaining = FLASH_DURATION
-	body_shape.color = Color(1.0, 0.92, 0.62)
+	_set_body_color(Color(1.0, 0.92, 0.62), Color(1.0, 0.92, 0.62))
 
 
 func _on_invulnerability_changed(active: bool) -> void:
 	if not active and is_alive and _flash_remaining <= 0.0:
-		body_shape.color = Color(0.93, 0.32, 0.35)
+		_set_body_color(Color(0.93, 0.32, 0.35), Color(1, 1, 1))
+
+
+## The body colour of the placeholder body and the tint of the sprite.
+##
+## The sprite carries its own colours, so it only takes a tint: white while
+## the enemy is alive, the flash colour while it is hit, and a dark tint
+## while it dissolves.
+##
+## The placeholder body keeps its place once the sprite draws the enemy: it
+## still carries the facing mirror, but it turns transparent.
+func _set_body_color(body_color: Color, tint: Color) -> void:
+	if sprite != null and animator != null and animator.has_sprite():
+		body_color.a = 0.0
+	body_shape.color = body_color
+	if sprite != null:
+		sprite.modulate = tint
 
 
 func _on_died() -> void:
@@ -177,7 +201,7 @@ func _on_died() -> void:
 ## death is readable. The enemy stays in the room until the fade is over,
 ## which also gives the wave clear a moment to breathe.
 func _start_dissolve() -> void:
-	body_shape.color = Color(0.18, 0.16, 0.22, 0.45)
+	_set_body_color(Color(0.18, 0.16, 0.22, 0.9), Color(0.3, 0.28, 0.34, 0.9))
 	var tween := create_tween()
 	tween.set_parallel(true)
 	tween.tween_property(body_shape, "modulate:a", 0.0, DISSOLVE_DURATION)

@@ -1,4 +1,4 @@
-[gd_scene load_steps=19 format=3]
+[gd_scene load_steps=22 format=3]
 
 [ext_resource type="Script" path="res://scenes/characters/player/player_character.gd" id="1_player"]
 [ext_resource type="Script" path="res://scripts/input/input_router.gd" id="2_input"]
@@ -15,6 +15,9 @@
 [ext_resource type="Script" path="res://scripts/economy/pickup_component.gd" id="13_pickup"]
 [ext_resource type="Script" path="res://scripts/combat/attack/attack_range_visualizer.gd" id="14_visualizer"]
 [ext_resource type="Script" path="res://scripts/combat/feedback/hit_feedback.gd" id="15_feedback"]
+[ext_resource type="Script" path="res://scripts/combat/character/character_animator.gd" id="16_animator"]
+[ext_resource type="Resource" path="res://assets/sprites/characters/player/player_bare_fists_set.tres" id="17_set_fists"]
+[ext_resource type="Resource" path="res://assets/sprites/characters/player/player_iron_sword_set.tres" id="18_set_sword"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_player"]
 size = Vector2(30, 48)
@@ -34,6 +37,8 @@ script = ExtResource("1_player")
 [node name="BodyShape" type="Polygon2D" parent="."]
 polygon = PackedVector2Array(-15, -24, 11, -24, 16, -14, 16, 20, -14, 24, -16, -12)
 color = Color(0.24, 0.78, 0.92, 1)
+
+[node name="Sprite" type="AnimatedSprite2D" parent="BodyShape"]
 
 [node name="FacingMarker" type="Polygon2D" parent="BodyShape"]
 position = Vector2(12, -5)
@@ -88,6 +93,11 @@ script = ExtResource("12_inventory")
 bare_fists = ExtResource("10_weapon")
 attributes = ExtResource("4_attributes")
 health = ExtResource("5_health")
+
+[node name="CharacterAnimator" type="Node" parent="."]
+script = ExtResource("16_animator")
+sprite_path = NodePath("../BodyShape/Sprite")
+animation_sets = Array[Resource]([ExtResource("17_set_fists"), ExtResource("18_set_sword")])
 
 [node name="PickupComponent" type="Area2D" parent="."]
 collision_layer = 0

@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="CharacterAnimationSet" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/character/character_animation_set.gd" id="1_script"]
+[ext_resource type="SpriteFrames" path="res://assets/sprites/characters/enemies/grunt/grunt_frames.tres" id="2_frames"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"animation.enemy.grunt"
+sprite_frames = ExtResource("2_frames")
+state_animations = {
+&"hit": &"hit",
+&"idle": &"idle",
+&"knockback": &"hit",
+&"knockdown": &"knockdown",
+&"launch": &"knockdown",
+&"move": &"walk"
+}
+move_animations = {
+&"move.grunt.claw": &"claw"
+}

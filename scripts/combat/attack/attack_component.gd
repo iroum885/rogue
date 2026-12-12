@@ -170,6 +170,20 @@ func get_phase_remaining_sec() -> float:
 	return maxf(total - _elapsed, 0.0)
 
 
+## How long the current wind-up lasts, in seconds.
+##
+## The number already carries the attribute multiplier, because a shortened
+## wind-up has to shorten the animation with it.  A visual that runs its own
+## clock would drift away from the hitbox.
+func get_windup_duration_sec() -> float:
+	return _windup_duration()
+
+
+## How long the current phase has been running, in seconds.
+func get_phase_elapsed_sec() -> float:
+	return _elapsed
+
+
 # --- Input ----------------------------------------------------------------
 
 ## Called when the attack action is pressed.

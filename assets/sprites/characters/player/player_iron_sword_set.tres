@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="CharacterAnimationSet" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/character/character_animation_set.gd" id="1_script"]
+[ext_resource type="SpriteFrames" path="res://assets/sprites/characters/player/player_iron_sword_frames.tres" id="2_frames"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"animation.player.iron_sword"
+weapon_id = &"weapon.sword.iron"
+sprite_frames = ExtResource("2_frames")
+state_animations = {
+&"hit": &"hit",
+&"idle": &"idle",
+&"jump": &"jump",
+&"knockback": &"hit",
+&"knockdown": &"knockdown",
+&"launch": &"knockdown",
+&"move": &"run"
+}
+move_animations = {
+&"move.fist.jab_left": &"attack_a",
+&"move.fist.jab_right": &"attack_b",
+&"move.fist.push_palm": &"attack_c",
+&"move.sword.slash_1": &"attack_a",
+&"move.sword.slash_2": &"attack_b",
+&"move.sword.slash_3": &"attack_c"
+}

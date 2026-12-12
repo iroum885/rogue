@@ -1,0 +1,12 @@
+# 资源入库策略
+#
+# 角色精灵表的「源图」是 AI 生成的原始素材：单张 5-6 MiB，体积大且很少再改，
+# 走 Git LFS。运行期真正被游戏加载的图集（*_atlas.png）只有几十 KB，保持普通
+# git 对象，保证克隆下来就能直接跑起来，不需要先拉 LFS。
+#
+# 阈值：单个文件 ≥ 2 MiB，或属于「可编辑原始素材」的文件，走 Git LFS。
+# 新增源素材时把路径补到下面，并同步更新 docs/engineering/REPOSITORY_STRUCTURE.md。
+
+assets/sprites/characters/player/player_bare_fists.png filter=lfs diff=lfs merge=lfs -text
+assets/sprites/characters/player/player_iron_sword.png filter=lfs diff=lfs merge=lfs -text
+assets/sprites/characters/enemies/grunt/grunt.png filter=lfs diff=lfs merge=lfs -text

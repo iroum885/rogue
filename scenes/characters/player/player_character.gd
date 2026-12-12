@@ -39,6 +39,9 @@ const MOVE_INTENT_RELEASE: float = 0.04
 
 @onready var input_router: InputRouter = $InputRouter
 @onready var body_shape: Polygon2D = $BodyShape
+@onready var sprite: AnimatedSprite2D = $BodyShape/Sprite
+@onready var facing_marker: Polygon2D = $BodyShape/FacingMarker
+@onready var animator: CharacterAnimator = $CharacterAnimator
 @onready var state_component: StateComponent = $StateComponent
 @onready var attributes: AttributesComponent = $AttributesComponent
 @onready var health_component: HealthComponent = $HealthComponent
@@ -83,6 +86,11 @@ func _ready() -> void:
 	inventory.inventory_changed.connect(_on_inventory_changed)
 	pickup_component.inventory = inventory
 	_apply_equipped_weapon()
+	# The facing marker is a hint for the placeholder body.  The sprite shows
+	# the direction on its own, so the marker only stays for a character
+	# without art.
+	if animator != null and animator.has_sprite():
+		facing_marker.visible = false
 	_update_body_color()
 
 
@@ -305,12 +313,28 @@ func _apply_equipped_weapon() -> void:
 	attack_component.weapon = inventory.get_equipped_weapon()
 
 
+## The body colour of the placeholder body and the tint of the sprite.
+##
+## The sprite carries its own colours, so it only takes a tint: white while
+## the character is fine, and the same colours the placeholder body used for
+## the states that have to be readable at a glance.
+##
+## The placeholder body keeps its place once the sprite draws the character:
+## it still carries the facing mirror, but it turns transparent.
 func _update_body_color() -> void:
+	var body_color := Color(0.24, 0.78, 0.92)
+	var tint := Color(1, 1, 1)
 	if _dead:
-		body_shape.color = Color(0.18, 0.18, 0.22)
+		body_color = Color(0.18, 0.18, 0.22)
+		tint = Color(0.18, 0.18, 0.22)
 	elif health_component.is_invulnerable():
-		body_shape.color = Color(0.55, 0.9, 1.0)
+		body_color = Color(0.55, 0.9, 1.0)
+		tint = Color(0.55, 0.9, 1.0)
 	elif health_component.current_health <= 2:
-		body_shape.color = Color(1.0, 0.35, 0.28)
-	else:
-		body_shape.color = Color(0.24, 0.78, 0.92)
+		body_color = Color(1.0, 0.35, 0.28)
+		tint = Color(1.0, 0.35, 0.28)
+	if sprite != null and animator != null and animator.has_sprite():
+		body_color.a = 0.0
+	body_shape.color = body_color
+	if sprite != null:
+		sprite.modulate = tint
