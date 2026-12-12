@@ -18,14 +18,15 @@ const PLAYER_START: Vector2 = Vector2(640.0, FLOOR_Y - 52.0)
 @onready var player: PlayerCharacter = $Player
 @onready var enemy_container: Node2D = $Enemies
 @onready var items_container: Node2D = $Items
-@onready var wave_label: Label = $CanvasLayer/HUD/WaveLabel
-@onready var health_label: Label = $CanvasLayer/HUD/HealthLabel
-@onready var message_label: Label = $CanvasLayer/HUD/MessageLabel
-@onready var weapon_label: Label = $CanvasLayer/HUD/WeaponLabel
-@onready var consumable_label: Label = $CanvasLayer/HUD/ConsumableLabel
-@onready var passive_label: Label = $CanvasLayer/HUD/PassiveLabel
+@onready var wave_label: Label = $CanvasLayer/HUD/TopLeftPanel/Rows/WaveRow/WaveLabel
+@onready var health_label: Label = $CanvasLayer/HUD/TopLeftPanel/Rows/HealthRow/HealthLabel
+@onready var health_bar: ProgressBar = $CanvasLayer/HUD/TopLeftPanel/Rows/HealthRow/HealthBar
+@onready var message_label: Label = $CanvasLayer/HUD/MessageArea/MessageLabel
+@onready var weapon_label: Label = $CanvasLayer/HUD/CarriedPanel/Rows/WeaponRow/WeaponLabel
+@onready var consumable_label: Label = $CanvasLayer/HUD/CarriedPanel/Rows/ConsumableRow/ConsumableLabel
+@onready var passive_label: Label = $CanvasLayer/HUD/CarriedPanel/Rows/PassiveRow/PassiveLabel
 @onready var pickup_prompt: Label = $CanvasLayer/HUD/PickupPrompt
-@onready var toast_label: Label = $CanvasLayer/HUD/ToastLabel
+@onready var toast_label: Label = $CanvasLayer/HUD/MessageArea/ToastLabel
 @onready var controls_label: Label = $CanvasLayer/HUD/ControlsLabel
 @onready var gamepad_status_label: Label = $CanvasLayer/HUD/GamepadStatusLabel
 @onready var equipment_menu: EquipmentMenu = $CanvasLayer/EquipmentMenu
@@ -36,6 +37,9 @@ var _wave_transition_pending: bool = false
 var _hitstop_timer: SceneTreeTimer
 var _debug_module: DebugModule
 var _debug_sample_elapsed: float = 0.0
+## The fill of the health bar. It is kept as a stylebox so the colour can
+## follow the health without rebuilding the bar on every change.
+var _health_fill: StyleBoxFlat = null
 
 
 ## Receives the debug module owned by the application shell. Called before
@@ -46,6 +50,7 @@ func set_debug_module(module: DebugModule) -> void:
 
 func _ready() -> void:
 	player.position = PLAYER_START
+	_prepare_health_bar()
 	player.died.connect(_on_player_died)
 	player.health_changed.connect(_on_player_health_changed)
 	player.hit_landed.connect(_on_player_hit_landed)
@@ -301,28 +306,48 @@ func _on_enemy_died() -> void:
 
 func _update_hud() -> void:
 	wave_label.text = "第 %d 波" % _wave
-	health_label.text = "生命：%d / %d" % [player.current_health, player.max_health]
+	health_label.text = "%d / %d" % [player.current_health, player.max_health]
+	health_bar.max_value = player.max_health
+	health_bar.value = player.current_health
+	if _health_fill != null:
+		_health_fill.bg_color = UiPalette.health_fill_color(
+			player.current_health, player.max_health
+		)
+
+
+## The fill of the health bar is a stylebox of its own, so its colour can
+## follow the health: the bar turns orange when the character is close to
+## dying, which is readable without looking at the numbers.
+func _prepare_health_bar() -> void:
+	_health_fill = StyleBoxFlat.new()
+	_health_fill.set_corner_radius_all(3)
+	_health_fill.bg_color = UiPalette.health_fill_color(
+		player.current_health, player.max_health
+	)
+	health_bar.add_theme_stylebox_override("fill", _health_fill)
 
 
 ## Refreshes the slot corner of the HUD. There is no full inventory panel, so
-## the HUD is the only place the player sees what is carried.
+## the HUD is the only place the player sees what is carried. The icon in
+## front of every row says what the row is, so the text only carries the
+## name of the item.
 func _update_inventory_hud() -> void:
 	var weapon := player.inventory.get_equipped_weapon()
-	weapon_label.text = "武器：%s" % ("空手" if weapon == null else weapon.display_name)
+	weapon_label.text = "空手" if weapon == null else weapon.display_name
 
 	var consumables: Array[String] = []
 	for slot in player.inventory.get_consumable_slots():
 		if slot == null or slot.definition == null:
 			continue
 		consumables.append("%s x%d" % [slot.definition.display_name, slot.count])
-	consumable_label.text = "消耗品：%s" % ("—".join(consumables) if consumables.size() > 0 else "—")
+	consumable_label.text = "、".join(consumables) if consumables.size() > 0 else "—"
 
 	var passives: Array[String] = []
 	for slot in player.inventory.get_passive_slots():
 		if slot == null or slot.definition == null:
 			continue
 		passives.append(slot.definition.display_name)
-	passive_label.text = "被动：%s" % ("、".join(passives) if passives.size() > 0 else "—")
+	passive_label.text = "、".join(passives) if passives.size() > 0 else "—"
 
 
 func _on_player_weapon_changed(_definition: WeaponDefinition) -> void:

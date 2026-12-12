@@ -144,9 +144,19 @@ func _clear_rows() -> void:
 
 func _add_row(container: VBoxContainer, stack: ItemStack) -> void:
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
+	row.add_theme_constant_override("separation", 10)
+	var icon := UiIcon.new()
+	icon.custom_minimum_size = Vector2(18, 18)
+	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	icon.icon_id = _icon_for(stack)
+	row.add_child(icon)
 	var name_label := Label.new()
+	name_label.theme_type_variation = &"MenuRow"
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	# The row carries its own background, so a selected row is a filled card
+	# instead of a line of text that is merely brighter.
+	name_label.add_theme_stylebox_override("normal", _row_style(false))
 	row.add_child(name_label)
 	var button := Button.new()
 	button.text = "丢弃"
@@ -160,6 +170,26 @@ func _add_row(container: VBoxContainer, stack: ItemStack) -> void:
 	_entries.append(stack)
 	_entry_buttons.append(button)
 	_entry_labels.append(name_label)
+
+
+## The icon that belongs to the item of a row.
+func _icon_for(stack: ItemStack) -> StringName:
+	if stack == null or stack.definition == null:
+		return UiIcon.ICON_ITEM
+	return UiIcon.icon_for_kind(stack.definition.kind)
+
+
+## The background of a row. Both variants have the same margins, so
+## swapping them for the selection does not move the text.
+func _row_style(selected: bool) -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.bg_color = UiPalette.ROW_BG_SELECTED if selected else UiPalette.ROW_BG
+	box.set_corner_radius_all(4)
+	box.content_margin_left = 8
+	box.content_margin_right = 8
+	box.content_margin_top = 4
+	box.content_margin_bottom = 4
+	return box
 
 
 func _add_empty_row(container: VBoxContainer) -> void:
@@ -194,6 +224,7 @@ func _update_selection_visual() -> void:
 		var button := _entry_buttons[index]
 		var selected := index == _selected
 		label.text = (SELECTION_MARK if selected else "   ") + _row_text(_entries[index])
+		label.add_theme_stylebox_override("normal", _row_style(selected))
 		button.modulate = Color(1, 1, 1, 1) if selected else Color(0.78, 0.8, 0.84, 1)
 
 

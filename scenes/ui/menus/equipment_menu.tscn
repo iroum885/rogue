@@ -20,34 +20,35 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
 color = Color(0.02, 0.025, 0.05, 0.72)
 
-[node name="Panel" type="ColorRect" parent="."]
-layout_mode = 0
-offset_left = 260.0
-offset_top = 84.0
-offset_right = 1020.0
-offset_bottom = 636.0
-color = Color(0.09, 0.1, 0.15, 0.98)
-
-[node name="Layout" type="VBoxContainer" parent="Panel"]
+[node name="Panel" type="PanelContainer" parent="."]
 layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 30.0
-offset_top = 24.0
-offset_right = -30.0
-offset_bottom = -24.0
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
 grow_horizontal = 2
 grow_vertical = 2
+
+[node name="Layout" type="VBoxContainer" parent="Panel"]
+custom_minimum_size = Vector2(700, 0)
+layout_mode = 2
 theme_override_constants/separation = 10
 
 [node name="Title" type="Label" parent="Panel/Layout"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 30
-theme_override_colors/font_color = Color(0.95, 0.92, 0.82, 1)
+theme_type_variation = &"MenuTitle"
 text = "属性"
+
+[node name="TitleRule" type="HSeparator" parent="Panel/Layout"]
+layout_mode = 2
 
 [node name="WeaponSection" type="VBoxContainer" parent="Panel/Layout"]
 layout_mode = 2
@@ -55,8 +56,8 @@ theme_override_constants/separation = 4
 
 [node name="SectionLabel" type="Label" parent="Panel/Layout/WeaponSection"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
 theme_override_colors/font_color = Color(0.98, 0.85, 0.45, 1)
+theme_type_variation = &"SectionTitle"
 text = "武器"
 
 [node name="WeaponRows" type="VBoxContainer" parent="Panel/Layout/WeaponSection"]
@@ -69,8 +70,8 @@ theme_override_constants/separation = 4
 
 [node name="SectionLabel" type="Label" parent="Panel/Layout/PassiveSection"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
 theme_override_colors/font_color = Color(0.45, 0.78, 0.95, 1)
+theme_type_variation = &"SectionTitle"
 text = "被动装备"
 
 [node name="PassiveRows" type="VBoxContainer" parent="Panel/Layout/PassiveSection"]
@@ -83,8 +84,8 @@ theme_override_constants/separation = 4
 
 [node name="SectionLabel" type="Label" parent="Panel/Layout/ConsumableSection"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
 theme_override_colors/font_color = Color(0.55, 0.9, 0.6, 1)
+theme_type_variation = &"SectionTitle"
 text = "消耗品"
 
 [node name="ConsumableRows" type="VBoxContainer" parent="Panel/Layout/ConsumableSection"]
@@ -93,6 +94,5 @@ theme_override_constants/separation = 4
 
 [node name="Hint" type="Label" parent="Panel/Layout"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 17
-theme_override_colors/font_color = Color(0.77, 0.82, 0.91, 1)
+theme_type_variation = &"MenuHint"
 text = "↑↓ 选择 / Enter 或手柄 A 丢弃 / Esc 关闭"

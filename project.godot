@@ -7,6 +7,10 @@ config_version=5
 config/name="PC 2D Action Roguelike"
 run/main_scene="res://scenes/boot/debuggable_game.tscn"
 
+[gui]
+
+theme/custom="res://assets/ui/theme/game_theme.tres"
+
 [input]
 
 move_left={
